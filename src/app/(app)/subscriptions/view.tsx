@@ -1,6 +1,25 @@
 "use client";
 import { RecordModule, SummaryCard, useMod, useMoney, type ModuleConfig, type Row } from "@/components/record-module";
-import { perMonth } from "@/lib/recurrence";
+import { addPeriods, perMonth, todayStr } from "@/lib/recurrence";
+
+// Obľúbené služby: názov, cena (EUR, orientačne), obdobie a odkaz na správu/zrušenie predplatného.
+const SERVICES: [string, string, "month" | "year", string][] = [
+  ["Netflix", "12.99", "month", "https://www.netflix.com/cancelplan"],
+  ["Spotify", "11.99", "month", "https://www.spotify.com/account/subscription/"],
+  ["YouTube Premium", "12.99", "month", "https://www.youtube.com/paid_memberships"],
+  ["Disney+", "9.99", "month", "https://www.disneyplus.com/account/subscription"],
+  ["HBO Max", "9.99", "month", "https://www.max.com/"],
+  ["Apple Music", "10.99", "month", "https://apps.apple.com/account/subscriptions"],
+  ["Apple TV+", "9.99", "month", "https://apps.apple.com/account/subscriptions"],
+  ["iCloud+", "0.99", "month", "https://apps.apple.com/account/subscriptions"],
+  ["Google One", "1.99", "month", "https://one.google.com/settings"],
+  ["Amazon Prime", "8.99", "month", "https://www.amazon.de/mc"],
+  ["Microsoft 365", "99.99", "year", "https://account.microsoft.com/services"],
+  ["ChatGPT Plus", "23.00", "month", "https://chatgpt.com/"],
+  ["Claude Pro", "18.00", "month", "https://claude.ai/settings/billing"],
+  ["Xbox Game Pass", "14.99", "month", "https://account.microsoft.com/services"],
+  ["PlayStation Plus", "71.99", "year", "https://www.playstation.com/acct/management"],
+];
 
 export function SubscriptionsView({ rows, userId, currency }: { rows: Row[]; userId: string; currency: string }) {
   const m = useMod();
@@ -18,6 +37,15 @@ export function SubscriptionsView({ rows, userId, currency }: { rows: Row[]; use
     empty: m.sub.empty,
     hasNotify: true,
     defaults: { billing_unit: "month", billing_interval: 1, status: "active" },
+    presets: {
+      title: m.sub.quick,
+      note: m.sub.quickNote,
+      items: SERVICES.map(([name, price, unit, url]) => ({
+        label: name,
+        sub: `${money(price, currency)} / ${unit === "year" ? m.g.perYear : m.g.perMonth}`,
+        values: { name, price, billing_unit: unit, manage_url: url, start_date: todayStr(), next_payment_date: addPeriods(todayStr(), unit, 1, 1) },
+      })),
+    },
     fields: [
       { key: "name", label: m.sub.fName, type: "text", required: true },
       { key: "price", label: m.sub.fPrice, type: "money", currencyKey: "currency", required: true },

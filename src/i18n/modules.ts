@@ -92,6 +92,8 @@ const sk = {
     cancelled: "Zrušené",
     monthly: "Mesačne spolu",
     yearly: "Ročne spolu",
+    quick: "Vyber službu alebo vyplň vlastnú",
+    quickNote: "Ceny sú orientačné. Uprav ich podľa svojho plánu a doplň dátum ďalšej platby.",
   },
   ins: {
     title: "Poistenie",
@@ -321,6 +323,8 @@ const en: ModDict = {
     cancelled: "Cancelled",
     monthly: "Monthly total",
     yearly: "Yearly total",
+    quick: "Pick a service or fill in your own",
+    quickNote: "Prices are approximate. Adjust them to your plan and add the next payment date.",
   },
   ins: {
     title: "Insurance",
@@ -548,6 +552,8 @@ const cs: ModDict = {
     cancelled: "Zrušené",
     monthly: "Měsíčně celkem",
     yearly: "Ročně celkem",
+    quick: "Vyber službu nebo vyplň vlastní",
+    quickNote: "Ceny jsou orientační. Uprav je podle svého tarifu a doplň datum další platby.",
   },
   ins: {
     title: "Pojištění",

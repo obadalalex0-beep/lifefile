@@ -36,6 +36,8 @@ export type ModuleConfig = {
   summary?: (rows: Row[]) => ReactNode;
   hasNotify?: boolean;
   detail?: (r: Row) => ReactNode;
+  // rýchle predvyplnenie formulára (napr. obľúbené služby predplatného)
+  presets?: { title: string; note?: string; items: { label: string; sub?: string; values: Record<string, string> }[] };
 };
 
 export const CURRENCIES = ["EUR", "CZK", "USD", "GBP", "PLN", "HUF", "CHF"];
@@ -210,6 +212,26 @@ export function RecordModule({
 
       {mode !== "list" && (
         <form className="card" onSubmit={onSave} noValidate>
+          {mode === "add" && cfg.presets && (
+            <div className="mb-4">
+              <div className="lbl" style={{ marginTop: 0 }}>{cfg.presets.title}</div>
+              <div className="grid grid-cols-3 gap-2">
+                {cfg.presets.items.map((p) => (
+                  <button
+                    key={p.label}
+                    type="button"
+                    onClick={() => setForm((f) => ({ ...f, ...p.values }))}
+                    className={`rounded-[12px] px-1.5 py-2.5 text-center ${form.name === p.values.name ? "bg-ink text-bg" : ""}`}
+                    style={{ background: form.name === p.values.name ? undefined : "var(--soft)" }}
+                  >
+                    <div className="truncate text-[13px] font-semibold">{p.label}</div>
+                    {p.sub && <div className="truncate text-[11px] opacity-70">{p.sub}</div>}
+                  </button>
+                ))}
+              </div>
+              {cfg.presets.note && <p className="note">{cfg.presets.note}</p>}
+            </div>
+          )}
           {cfg.fields.map((fd) => (
             <div key={fd.key}>
               <div className="lbl" style={{ marginTop: 0 }}>
