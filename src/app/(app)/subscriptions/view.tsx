@@ -57,6 +57,10 @@ export function SubscriptionsView({ rows, userId, currency, familyId }: { rows: 
       { key: "status", label: m.sub.fStatus, type: "select", required: true, options: [{ v: "active", l: m.sub.active }, { v: "cancelled", l: m.sub.cancelled }] },
       { key: "note", label: m.g.note, type: "textarea" },
     ],
+    detail: (r) =>
+      r.manage_url ? (
+        <a href={String(r.manage_url)} target="_blank" rel="noopener noreferrer" className="pbtn mt-2 block text-center">{m.sub.manageBtn}</a>
+      ) : null,
     rowTitle: (r) => String(r.name),
     rowSub: (r) =>
       `${money(r.price, r.currency)} · ${billing.find((b) => b.v === r.billing_unit)?.l ?? ""}${r.status === "cancelled" ? ` · ${m.sub.cancelled}` : ""}`,

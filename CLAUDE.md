@@ -19,6 +19,8 @@ Ostrá adresa: https://lifefile-app.vercel.app
 - Dolné menu: Domov, Platby, Kalendár, Profil.
 
 ## Pravidlá správania
+- LIFEFILE NIE JE platobná aplikácia: platby nespracúva. Tlačidlo „Zaplatiť“ iba otvorí stránku
+  poskytovateľa (`pay_url`, `src/lib/providers.ts`); pri trvalom príkaze (`autopay`) sa nezobrazí.
 - Opakovaná platba: ďalší termín vždy od pôvodného dňa série (`anchor_due_date`), s ohľadom
   na koniec mesiaca (`src/lib/recurrence.ts`). Nikdy automaticky „zaplatené". História sa nemaže.
 - Upozornenia sa dajú vypnúť globálne aj pri každej položke (`notifications_enabled`).

@@ -9,6 +9,7 @@ import { LOCALES, fmt } from "@/i18n/dictionaries";
 import { modDicts, type ModDict } from "@/i18n/modules";
 import { daysUntil, formatDate } from "@/lib/dates";
 import { IconBox, iconFor, type Kind } from "./kind";
+import { normalizeUrl } from "@/lib/providers";
 
 export type Row = Record<string, unknown> & { id: string };
 export type Opt = { v: string; l: string };
@@ -142,7 +143,8 @@ export function RecordModule({
     for (const fd of cfg.fields) {
       const raw = form[fd.key];
       const s = typeof raw === "string" ? raw.trim() : "";
-      if (fd.type === "number" || fd.type === "money") p[fd.key] = s === "" ? null : Number(s.replace(",", "."));
+      if (fd.type === "url") p[fd.key] = s === "" ? null : normalizeUrl(s);
+      else if (fd.type === "number" || fd.type === "money") p[fd.key] = s === "" ? null : Number(s.replace(",", "."));
       else p[fd.key] = s === "" ? null : s;
       if (fd.currencyKey) p[fd.currencyKey] = form[fd.currencyKey] || currency;
     }
@@ -158,6 +160,8 @@ export function RecordModule({
     e.preventDefault();
     const missing = cfg.fields.some((fd) => fd.required && !String(form[fd.key] ?? "").trim());
     if (missing) return setError(m.g.required);
+    const badUrl = cfg.fields.some((fd) => fd.type === "url" && String(form[fd.key] ?? "").trim() && !normalizeUrl(String(form[fd.key])));
+    if (badUrl) return setError(m.pay.badUrl);
     setBusy(true);
     setError("");
     const p = payload();

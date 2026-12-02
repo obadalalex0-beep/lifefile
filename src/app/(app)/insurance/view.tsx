@@ -35,9 +35,14 @@ export function InsuranceView({ rows, userId, currency, familyId }: { rows: Row[
       { key: "renewal_date", label: m.ins.fRenewal, type: "date" },
       { key: "end_date", label: m.ins.fEnd, type: "date" },
       { key: "insurer_contact", label: m.ins.fContact, type: "text" },
+      { key: "portal_url", label: m.ins.fPortal, type: "url" },
       { key: "status", label: m.ins.fStatus, type: "select", required: true, options: Object.entries(m.ins.st).map(([v, l]) => ({ v, l })) },
       { key: "note", label: m.g.note, type: "textarea" },
     ],
+    detail: (r) =>
+      r.portal_url ? (
+        <a href={String(r.portal_url)} target="_blank" rel="noopener noreferrer" className="pbtn mt-2 block text-center">{m.ins.portalBtn}</a>
+      ) : null,
     rowTitle: (r) => `${types.find((t) => t.v === r.type)?.l ?? r.type} · ${r.insurer}`,
     rowSub: (r) =>
       [r.premium ? `${money(r.premium, r.currency)} ${freq.find((f) => f.v === r.premium_frequency)?.l.toLowerCase() ?? ""}` : "", r.contract_number ? `č. ${r.contract_number}` : ""]

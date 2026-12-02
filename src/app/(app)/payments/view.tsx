@@ -8,6 +8,7 @@ import { daysUntil, formatDate } from "@/lib/dates";
 import { addPeriods, todayStr, type Unit } from "@/lib/recurrence";
 import { CURRENCIES, useMod, useMoney } from "@/components/record-module";
 import { IconBox, iconFor } from "@/components/kind";
+import { normalizeUrl, suggestProvider } from "@/lib/providers";
 
 export type PayRow = {
   id: string;
@@ -29,6 +30,8 @@ export type PayRow = {
   note: string | null;
   notifications_enabled: boolean;
   owner_id: string;
+  pay_url: string | null;
+  autopay: boolean;
   visibility: string;
   family_group_id: string | null;
 };
@@ -62,6 +65,8 @@ type Form = {
   note: string;
   notifications_enabled: boolean;
   share: boolean;
+  pay_url: string;
+  autopay: boolean;
 };
 
 export function PaymentsView({ rows, txs, cats, userId, currency, familyId }: { rows: PayRow[]; txs: TxRow[]; cats: Cat[]; userId: string; currency: string; familyId: string | null }) {
@@ -72,7 +77,7 @@ export function PaymentsView({ rows, txs, cats, userId, currency, familyId }: { 
   const supabase = useMemo(() => createClient(), []);
   const locale = LOCALES[lang];
 
-  const blank = (): Form => ({ title: "", category_id: "", payee: "", amount: "", currency, due_date: todayStr(), repeat: "month", reference: "", note: "", notifications_enabled: true, share: false });
+  const blank = (): Form => ({ title: "", category_id: "", payee: "", amount: "", currency, due_date: todayStr(), repeat: "month", reference: "", note: "", notifications_enabled: true, share: false, pay_url: "", autopay: false });
   const [mode, setMode] = useState<"list" | "add" | "edit">("list");
   const [editId, setEditId] = useState<string | null>(null);
   const [form, setForm] = useState<Form>(blank);
@@ -120,6 +125,8 @@ export function PaymentsView({ rows, txs, cats, userId, currency, familyId }: { 
       note: r.note ?? "",
       notifications_enabled: r.notifications_enabled,
       share: r.visibility === "family",
+      pay_url: r.pay_url ?? "",
+      autopay: r.autopay,
     });
     setEditId(r.id);
     setMode("edit");
@@ -132,6 +139,8 @@ export function PaymentsView({ rows, txs, cats, userId, currency, familyId }: { 
     e.preventDefault();
     const amount = Number(form.amount.replace(",", "."));
     if (!form.title.trim() || !form.due_date || !(amount >= 0) || form.amount.trim() === "") return setError(m.g.required);
+    const payUrl = form.pay_url.trim() ? normalizeUrl(form.pay_url) : null;
+    if (form.pay_url.trim() && !payUrl) return setError(m.pay.badUrl);
     setBusy(true);
     const rep = REPEATS[form.repeat];
     const p = {
@@ -146,6 +155,8 @@ export function PaymentsView({ rows, txs, cats, userId, currency, familyId }: { 
       reference: form.reference.trim() || null,
       note: form.note.trim() || null,
       notifications_enabled: form.notifications_enabled,
+      pay_url: payUrl,
+      autopay: form.autopay,
       ...(familyId ? { visibility: form.share ? "family" : "private", family_group_id: form.share ? familyId : null } : {}),
     };
     let res;
@@ -206,6 +217,8 @@ export function PaymentsView({ rows, txs, cats, userId, currency, familyId }: { 
           notifications_enabled: r.notifications_enabled,
           visibility: r.visibility,
           family_group_id: r.family_group_id,
+          pay_url: r.pay_url,
+          autopay: r.autopay,
           status: "unpaid",
         });
         if (!e2) created = nd;
@@ -286,6 +299,7 @@ export function PaymentsView({ rows, txs, cats, userId, currency, familyId }: { 
               </div>
               <div className={`mt-0.5 text-[13px] ${late ? "text-bad" : "text-mute"}`}>
                 {shortDate(r.due_date)} · {money(r.amount, r.currency)} · {repText(r)}
+                {r.autopay ? ` · ${m.pay.autopayTag}` : ""}
                 {late ? ` · ${fmt(m.pay.overdue, { n: -n })}` : ""}
               </div>
             </div>
@@ -305,8 +319,13 @@ export function PaymentsView({ rows, txs, cats, userId, currency, familyId }: { 
             {txFor(r.id).map((x) => (
               <Info key={x.id} l={fmt(m.pay.paidOn, { d: formatDate(x.paid_on, locale) })} v={money(x.amount_paid, r.currency)} />
             ))}
+            {r.status !== "paid" && !r.autopay && (r.pay_url || suggestProvider(r.title)) && (
+              <a href={r.pay_url ?? suggestProvider(r.title)!.url} target="_blank" rel="noopener noreferrer" className="pbtn mt-2 block text-center">
+                {m.pay.payBtn}
+              </a>
+            )}
             {mine && r.status !== "paid" && (
-              <button type="button" className="pbtn" style={{ marginTop: 8 }} disabled={busy} onClick={() => markPaid(r)}>{m.pay.markPaid}</button>
+              <button type="button" className="obtn" style={{ marginTop: 8 }} disabled={busy} onClick={() => markPaid(r)}>{m.pay.markPaid}</button>
             )}
             {mine && (
             <div className="mt-2 flex flex-wrap gap-2">
@@ -374,6 +393,25 @@ export function PaymentsView({ rows, txs, cats, userId, currency, familyId }: { 
             ))}
           </div>
           {form.repeat !== "none" && <div className="note" style={{ marginTop: 0, marginBottom: 10 }}>{m.pay.repeatNote}</div>}
+          <div className="flex items-center justify-between gap-3 py-2">
+            <div>
+              <div className="text-sm">{m.pay.autopay}</div>
+              <div className="text-xs text-mute">{m.pay.autopayDesc}</div>
+            </div>
+            <button type="button" className={`sw ${form.autopay ? "on" : ""}`} aria-pressed={form.autopay} onClick={() => set("autopay", !form.autopay)} />
+          </div>
+          {!form.autopay && (
+            <>
+              <div className="lbl" style={{ marginTop: 4 }}>{m.pay.payUrl}</div>
+              <input className="fld" type="url" inputMode="url" placeholder="www.zse.sk" value={form.pay_url} onChange={(e) => set("pay_url", e.target.value)} />
+              {!form.pay_url && suggestProvider(form.title) && (
+                <button type="button" className="mb-2 rounded-full px-3 py-1.5 text-[13px] font-semibold" style={{ background: "var(--soft)" }} onClick={() => set("pay_url", suggestProvider(form.title)!.url)}>
+                  {fmt(m.pay.useProvider, { name: suggestProvider(form.title)!.name })}
+                </button>
+              )}
+              <p className="note" style={{ marginTop: 0, marginBottom: 8 }}>{m.pay.payUrlHint}</p>
+            </>
+          )}
           <div className="flex items-center justify-between py-2">
             <span className="text-sm">{m.g.notify}</span>
             <button type="button" className={`sw ${form.notifications_enabled ? "on" : ""}`} aria-pressed={form.notifications_enabled} onClick={() => set("notifications_enabled", !form.notifications_enabled)} />
