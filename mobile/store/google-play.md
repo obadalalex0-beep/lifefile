@@ -5,7 +5,7 @@
 - **Balík (package):** sk.lifefile.app
 - **Kategória:** Financie (alternatíva: Produktivita)
 - **Zásady ochrany súkromia (URL):** https://lifefile-app.vercel.app/privacy
-- **Kontakt (e-mail):** doplň svoj kontaktný e-mail
+- **Kontakt (e-mail):** obadalalex400@gmail.com
 - **Bezplatná aplikácia:** áno, bez reklám
 
 ## Krátky popis (max 80 znakov)

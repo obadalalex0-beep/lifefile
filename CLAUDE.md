@@ -49,6 +49,6 @@ Ostrá adresa: https://lifefile-app.vercel.app
 - Ikony/splash: `mobile/assets/*` → `npm run assets` (v `mobile/`). Android APK zostavuje GitHub Actions `.github/workflows/android.yml`.
 
 ## Právne
-- `/privacy`, `/terms` (verejné), texty v `src/lib/legal.ts` – údaje prevádzkovateľa v `OPERATOR` (doplniť!).
+- `/privacy`, `/terms` (verejné), texty v `src/lib/legal.ts` – údaje prevádzkovateľa v `OPERATOR`.
 - Súhlas pri registrácii (user metadata `terms_accepted_at`, `terms_version`). Zmazanie účtu: Edge Function `delete-account`
   (JWT + potvrdenie e-mailom + 2FA), zmaže súbory v `documents/<uid>/` a používateľa (DB kaskádou).

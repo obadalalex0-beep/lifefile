@@ -1,10 +1,10 @@
 // Právne texty LIFEFILE (Zásady ochrany osobných údajov a Podmienky používania).
 // PREVÁDZKOVATEĽA A KONTAKT doplň nižšie – kým sú prázdne, na stránkach sa zobrazí „doplní sa“.
 export const OPERATOR = {
-  name: "", // napr. "Ján Novák" alebo "LIFEFILE s.r.o."
-  address: "", // adresa / sídlo
+  name: "Alex Obadal", // fyzická osoba
+  address: "Družstevná 755, 916 21 Čachtice, Slovensko",
   id: "", // IČO, ak ide o firmu alebo živnosť
-  email: "", // kontaktný e-mail pre otázky o údajoch
+  email: "obadalalex400@gmail.com",
 };
 export const LEGAL_VERSION = "2026-12-02";
 
