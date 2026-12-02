@@ -1,4 +1,6 @@
 "use client";
+import { modDicts } from "@/i18n/modules";
+import { Icon, MODULE_ICON } from "@/components/kind";
 import { useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
@@ -9,6 +11,7 @@ const EMAIL_RE = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
 
 export function LoginForm({ callbackError }: { callbackError: boolean }) {
   const { t, lang } = useI18n();
+  const md = modDicts[lang];
   const router = useRouter();
   const [mode, setMode] = useState<"login" | "register">("login");
   const [email, setEmail] = useState("");
@@ -119,9 +122,36 @@ export function LoginForm({ callbackError }: { callbackError: boolean }) {
         </select>
       </div>
 
-      <div className="card" style={{ marginTop: 20 }}>
-        <h1 className="h1" style={{ marginTop: 0 }}>{t.auth.welcome}</h1>
-        <div className="text-sm text-mute">{t.tagline}</div>
+      <div className="flex flex-col md:grid md:grid-cols-2 md:items-start md:gap-x-8">
+      <section className="order-1 pb-1 pt-5 md:pt-10">
+        <div className="mb-5 flex h-14 w-14 items-center justify-center rounded-2xl bg-ink text-bg">
+          <svg width="30" height="30" viewBox="0 0 64 64" aria-hidden="true"><path d="M22 14h8v30h14v6H22z" fill="currentColor" /></svg>
+        </div>
+        <h1 className="text-[27px] font-bold leading-[1.15] tracking-tight md:text-[34px]">
+          {md.intro.h1a}
+          <br />
+          <span className="text-mute">{md.intro.h1b}</span>
+        </h1>
+        <p className="mt-3 text-[15px] leading-relaxed text-mute">{md.intro.lead}</p>
+      </section>
+
+        <div className="order-3 mt-5 grid grid-cols-2 gap-2.5 md:col-start-1 md:mt-2">
+          {[
+            { i: MODULE_ICON.payments, h: md.intro.f1, d: md.intro.f1d },
+            { i: MODULE_ICON.vehicles, h: md.intro.f2, d: md.intro.f2d },
+            { i: MODULE_ICON.documents, h: md.intro.f3, d: md.intro.f3d },
+            { i: "M6 9a6 6 0 1112 0c0 5 2 6.5 2 6.5H4S6 14 6 9zM10 19a2 2 0 004 0", h: md.intro.f4, d: md.intro.f4d },
+          ].map((f) => (
+            <div key={f.h} className="rounded-[16px] bg-card p-3.5" style={{ border: "1px solid var(--line)" }}>
+              <Icon d={f.i} size={22} />
+              <div className="mt-2 text-[14px] font-semibold leading-tight">{f.h}</div>
+              <div className="mt-1 text-[12px] leading-snug text-mute">{f.d}</div>
+            </div>
+          ))}
+        </div>
+      <div className="order-2 md:col-start-2 md:row-span-2 md:row-start-1">
+      <div className="card" style={{ marginTop: 16 }}>
+        <h2 className="text-[22px] font-bold tracking-tight">{t.auth.welcome}</h2>
 
         <div className="seg" style={{ margin: "14px 0" }}>
           <button type="button" className={mode === "login" ? "on" : ""} onClick={() => setMode("login")}>
@@ -163,6 +193,9 @@ export function LoginForm({ callbackError }: { callbackError: boolean }) {
           </svg>
           {t.auth.google}
         </button>
+      </div>
+      <p className="mt-3 px-2 text-center text-xs text-mute">{md.intro.privacy}</p>
+      </div>
       </div>
     </div>
   );
