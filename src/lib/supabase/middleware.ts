@@ -28,5 +28,12 @@ export async function updateSession(request: NextRequest) {
     data: { user },
   } = await supabase.auth.getUser();
 
-  return { response, user };
+  // 2FA: ak má používateľ overený druhý faktor, ale relácia ešte nie je overená kódom (aal1 → aal2)
+  let needsMfa = false;
+  if (user) {
+    const { data } = await supabase.auth.mfa.getAuthenticatorAssuranceLevel();
+    needsMfa = data?.nextLevel === "aal2" && data?.currentLevel !== "aal2";
+  }
+
+  return { response, user, needsMfa };
 }

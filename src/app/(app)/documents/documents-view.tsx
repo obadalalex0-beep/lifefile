@@ -5,6 +5,7 @@ import { createClient } from "@/lib/supabase/client";
 import { useI18n } from "@/i18n/provider";
 import { LOCALES, fmt } from "@/i18n/dictionaries";
 import { daysUntil, formatDate } from "@/lib/dates";
+import { looksLikeCard } from "@/lib/card-guard";
 import Link from "next/link";
 import { modDicts } from "@/i18n/modules";
 
@@ -106,6 +107,7 @@ export function DocumentsView({ userId, docs, cats }: { userId: string; docs: Do
   async function onAdd(e: FormEvent) {
     e.preventDefault();
     if (!title.trim()) return fail(t.docs.errTitle);
+    if (looksLikeCard(title) || looksLikeCard(note)) return fail(modDicts[lang].sec.cardErr);
     if (!file) return fail(t.docs.errFile);
     if (file.size > MAX_BYTES) return fail(t.docs.errBig);
     setBusy(true);

@@ -31,3 +31,10 @@ Ostrá adresa: https://lifefile-app.vercel.app
 - Push: VAPID kľúče vo Vault (`vapid_public`, `vapid_private`), verejný aj v
   `src/components/notify-channels.tsx`. E-mail: Edge secret `RESEND_API_KEY` (+ `MAIL_FROM`).
   SMS: `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`, `TWILIO_FROM`.
+
+## Bezpečnosť (nemeniť bez dôvodu)
+- 2FA (TOTP): `/mfa`, Profil → Bezpečnosť. Middleware posiela reláciu aal1 s overeným faktorom na `/mfa`.
+  V DB reštriktívna RLS `require_mfa` (funkcia `public.mfa_ok()`) na všetkých tabuľkách s údajmi
+  a `require_mfa_docs` na storage bucket `documents`. Nové tabuľky s údajmi musia dostať tiež `require_mfa`.
+- Čísla platobných kariet sa nikdy neukladajú: `src/lib/card-guard.ts` + DB `public.no_card_number()`.
+- Bezpečnostné hlavičky (CSP, HSTS, frame-ancestors) v `next.config.mjs`; nový externý zdroj treba pridať do CSP.

@@ -4,7 +4,7 @@ import { updateSession } from "@/lib/supabase/middleware";
 const PUBLIC_PATHS = ["/login", "/auth/callback", "/join"];
 
 export async function middleware(request: NextRequest) {
-  const { response, user } = await updateSession(request);
+  const { response, user, needsMfa } = await updateSession(request);
   const path = request.nextUrl.pathname;
   const isPublic = PUBLIC_PATHS.some((p) => path === p || path.startsWith(p + "/"));
 
@@ -14,7 +14,20 @@ export async function middleware(request: NextRequest) {
     url.search = "";
     return NextResponse.redirect(url);
   }
-  if (user && path === "/login") {
+  // Prihlásený bez overenia 2FA kódu smie len na /mfa (a odhlásenie cez /login)
+  if (user && needsMfa && path !== "/mfa" && path !== "/login") {
+    const url = request.nextUrl.clone();
+    url.pathname = "/mfa";
+    url.search = "";
+    return NextResponse.redirect(url);
+  }
+  if (user && !needsMfa && path === "/mfa") {
+    const url = request.nextUrl.clone();
+    url.pathname = "/";
+    url.search = "";
+    return NextResponse.redirect(url);
+  }
+  if (user && !needsMfa && path === "/login") {
     const url = request.nextUrl.clone();
     url.pathname = "/";
     url.search = "";

@@ -10,6 +10,7 @@ import { modDicts, type ModDict } from "@/i18n/modules";
 import { daysUntil, formatDate } from "@/lib/dates";
 import { IconBox, iconFor, type Kind } from "./kind";
 import { normalizeUrl } from "@/lib/providers";
+import { looksLikeCard } from "@/lib/card-guard";
 import { Attachments, type AttachKind } from "./attachments";
 
 export type Row = Record<string, unknown> & { id: string };
@@ -21,6 +22,7 @@ export type Field = {
   required?: boolean;
   options?: Opt[];
   currencyKey?: string; // pri "money": stĺpec s menou
+  placeholder?: string;
 };
 
 export type ModuleConfig = {
@@ -170,6 +172,8 @@ export function RecordModule({
     if (missing) return setError(m.g.required);
     const badUrl = cfg.fields.some((fd) => fd.type === "url" && String(form[fd.key] ?? "").trim() && !normalizeUrl(String(form[fd.key])));
     if (badUrl) return setError(m.pay.badUrl);
+    const card = cfg.fields.some((fd) => (fd.type === "text" || fd.type === "textarea") && looksLikeCard(form[fd.key]));
+    if (card) return setError(m.sec.cardErr);
     setBusy(true);
     setError("");
     const p = payload();
@@ -265,7 +269,7 @@ export function RecordModule({
                   ))}
                 </select>
               ) : fd.type === "textarea" ? (
-                <textarea className="fld" rows={2} value={String(form[fd.key] ?? "")} onChange={(e) => set(fd.key, e.target.value)} />
+                <textarea className="fld" rows={2} placeholder={fd.placeholder} value={String(form[fd.key] ?? "")} onChange={(e) => set(fd.key, e.target.value)} />
               ) : fd.type === "money" ? (
                 <div className="flex gap-2">
                   <input className="fld" inputMode="decimal" value={String(form[fd.key] ?? "")} onChange={(e) => set(fd.key, e.target.value)} />
@@ -280,6 +284,7 @@ export function RecordModule({
                   className="fld"
                   type={fd.type === "date" ? "date" : fd.type === "url" ? "url" : "text"}
                   inputMode={fd.type === "number" ? "numeric" : undefined}
+                  placeholder={fd.placeholder}
                   value={String(form[fd.key] ?? "")}
                   onChange={(e) => set(fd.key, e.target.value)}
                 />

@@ -10,6 +10,7 @@ import { CURRENCIES, useMod, useMoney } from "@/components/record-module";
 import { IconBox, iconFor } from "@/components/kind";
 import { normalizeUrl, suggestProvider } from "@/lib/providers";
 import { Attachments } from "@/components/attachments";
+import { looksLikeCard } from "@/lib/card-guard";
 
 export type PayRow = {
   id: string;
@@ -146,6 +147,7 @@ export function PaymentsView({ rows, txs, cats, userId, currency, familyId }: { 
     e.preventDefault();
     const amount = Number(form.amount.replace(",", "."));
     if (!form.title.trim() || !form.due_date || !(amount >= 0) || form.amount.trim() === "") return setError(m.g.required);
+    if ([form.title, form.payee, form.note].some(looksLikeCard)) return setError(m.sec.cardErr);
     const payUrl = form.pay_url.trim() ? normalizeUrl(form.pay_url) : null;
     if (form.pay_url.trim() && !payUrl) return setError(m.pay.badUrl);
     setBusy(true);

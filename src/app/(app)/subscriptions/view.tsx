@@ -53,7 +53,7 @@ export function SubscriptionsView({ rows, userId, currency, familyId }: { rows: 
       { key: "billing_unit", label: m.sub.fBilling, type: "select", options: billing, required: true },
       { key: "next_payment_date", label: m.sub.fNext, type: "date" },
       { key: "start_date", label: m.sub.fStart, type: "date" },
-      { key: "payment_method", label: m.sub.fMethod, type: "text" },
+      { key: "payment_method", label: m.sub.fMethod, type: "text", placeholder: m.sec.cardHint },
       { key: "manage_url", label: m.sub.fUrl, type: "url" },
       { key: "status", label: m.sub.fStatus, type: "select", required: true, options: [{ v: "active", l: m.sub.active }, { v: "cancelled", l: m.sub.cancelled }] },
       { key: "note", label: m.g.note, type: "textarea" },
