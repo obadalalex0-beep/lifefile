@@ -4,6 +4,7 @@ import { useEffect, useState, type FormEvent } from "react";
 import { fmt } from "@/i18n/dictionaries";
 import { bioAvailable, bioRegister, hashPin, readLock, touch, writeLock, type LockConfig } from "@/lib/app-lock";
 import { useMod } from "./record-module";
+import { isNative, nativeBioAvailable, nativeBioVerify } from "@/lib/native";
 
 const TIMES = [1, 5, 15, 30];
 
@@ -21,7 +22,8 @@ export function LockSettings({ userId, email }: { userId: string; email: string 
     const c = readLock();
     setCfg(c);
     if (c) setMinutes(c.minutes);
-    bioAvailable().then(setBioOk);
+    if (isNative()) nativeBioAvailable().then(setBioOk);
+    else bioAvailable().then(setBioOk);
   }, []);
 
   async function enable(e: FormEvent) {
@@ -50,6 +52,10 @@ export function LockSettings({ userId, email }: { userId: string; email: string 
 
   async function addBio() {
     setErr("");
+    if (isNative()) {
+      if (await nativeBioVerify(m.lock.bio)) update({ nativeBio: true });
+      return;
+    }
     try {
       const id = await bioRegister(userId, email);
       if (id) update({ credId: id });
@@ -94,7 +100,7 @@ export function LockSettings({ userId, email }: { userId: string; email: string 
               <button key={t} type="button" className={cfg.minutes === t ? "on" : ""} onClick={() => update({ minutes: t })}>{fmt(m.lock.min, { n: t })}</button>
             ))}
           </div>
-          {cfg.credId ? (
+          {cfg.credId || cfg.nativeBio ? (
             <p className="text-sm text-ok">✓ {m.lock.bioOn}</p>
           ) : bioOk ? (
             <button type="button" className="obtn" onClick={addBio}>{m.lock.bio}</button>

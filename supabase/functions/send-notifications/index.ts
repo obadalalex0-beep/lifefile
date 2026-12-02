@@ -48,6 +48,41 @@ function line(n: N, lang: string) {
   return { what, when, text: `${what} – ${when}` };
 }
 
+
+// Firebase Cloud Messaging (mobilná aplikácia). Kľúč servisného účtu je v Edge secret FCM_SERVICE_ACCOUNT (JSON).
+type SA = { client_email: string; private_key: string; project_id: string };
+let fcmToken: { token: string; exp: number } | null = null;
+const b64url = (b: ArrayBuffer | string) =>
+  btoa(typeof b === "string" ? b : String.fromCharCode(...new Uint8Array(b))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+async function fcmAccess(sa: SA): Promise<string> {
+  if (fcmToken && fcmToken.exp > Date.now() + 60000) return fcmToken.token;
+  const now = Math.floor(Date.now() / 1000);
+  const head = b64url(JSON.stringify({ alg: "RS256", typ: "JWT" }));
+  const claim = b64url(JSON.stringify({ iss: sa.client_email, scope: "https://www.googleapis.com/auth/firebase.messaging", aud: "https://oauth2.googleapis.com/token", iat: now, exp: now + 3600 }));
+  const pem = sa.private_key.replace(/-----[^-]+-----/g, "").replace(/\s+/g, "");
+  const key = await crypto.subtle.importKey("pkcs8", Uint8Array.from(atob(pem), (c) => c.charCodeAt(0)), { name: "RSASSA-PKCS1-v1_5", hash: "SHA-256" }, false, ["sign"]);
+  const sig = await crypto.subtle.sign("RSASSA-PKCS1-v1_5", key, new TextEncoder().encode(`${head}.${claim}`));
+  const r = await fetch("https://oauth2.googleapis.com/token", {
+    method: "POST",
+    headers: { "Content-Type": "application/x-www-form-urlencoded" },
+    body: new URLSearchParams({ grant_type: "urn:ietf:params:oauth:grant-type:jwt-bearer", assertion: `${head}.${claim}.${b64url(sig)}` }),
+  });
+  const j = await r.json();
+  if (!j.access_token) throw new Error("fcm_auth_failed");
+  fcmToken = { token: j.access_token, exp: Date.now() + (j.expires_in ?? 3600) * 1000 };
+  return fcmToken.token;
+}
+async function fcmSend(sa: SA, token: string, title: string, body: string, url: string): Promise<"ok" | "gone" | "error"> {
+  const access = await fcmAccess(sa);
+  const r = await fetch(`https://fcm.googleapis.com/v1/projects/${sa.project_id}/messages:send`, {
+    method: "POST",
+    headers: { Authorization: `Bearer ${access}`, "Content-Type": "application/json" },
+    body: JSON.stringify({ message: { token, notification: { title, body }, data: { url }, android: { priority: "high" }, apns: { payload: { aps: { sound: "default" } } } } }),
+  });
+  if (r.ok) return "ok";
+  return r.status === 404 || r.status === 400 ? "gone" : "error";
+}
+
 const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]!);
 
 Deno.serve(async (req) => {
@@ -82,6 +117,13 @@ Deno.serve(async (req) => {
   const twToken = Deno.env.get("TWILIO_AUTH_TOKEN");
   const twFrom = Deno.env.get("TWILIO_FROM");
   const stats = { users: byUser.size, push: 0, email: 0, sms: 0, failed: 0 };
+  let fcmSa: SA | null = null;
+  try {
+    const raw = Deno.env.get("FCM_SERVICE_ACCOUNT");
+    if (raw) fcmSa = JSON.parse(raw) as SA;
+  } catch {
+    fcmSa = null;
+  }
 
   const log = (n: N, channel: string, status: string, error?: string) =>
     supabase.from("notification_logs").insert({
@@ -104,7 +146,7 @@ Deno.serve(async (req) => {
     const t = T[lang] ?? T.sk;
 
     // Push: jedno upozornenie na položku
-    if (s.push_enabled && vPriv) {
+    if (s.push_enabled && (vPriv || fcmSa)) {
       const { data: subs } = await supabase.from("push_subscriptions").select("id, endpoint, p256dh, auth").eq("owner_id", uid);
       for (const n of list) {
         if (done.has(`${n.id}:push`) || !subs?.length) continue;
@@ -112,7 +154,20 @@ Deno.serve(async (req) => {
         let ok = false;
         let lastErr = "";
         for (const sub of subs) {
+          if (sub.endpoint.startsWith("fcm:")) {
+            if (!fcmSa) continue;
+            try {
+              const res = await fcmSend(fcmSa, sub.endpoint.slice(4), l.what, l.when, n.href);
+              if (res === "ok") ok = true;
+              else if (res === "gone") await supabase.from("push_subscriptions").delete().eq("id", sub.id);
+              else lastErr = "fcm_error";
+            } catch (e) {
+              lastErr = String((e as Error).message ?? e);
+            }
+            continue;
+          }
           try {
+            if (!vPriv) continue;
             await webpush.sendNotification(
               { endpoint: sub.endpoint, keys: { p256dh: sub.p256dh, auth: sub.auth } },
               JSON.stringify({ title: l.what, body: l.when, url: n.href, tag: n.id }),

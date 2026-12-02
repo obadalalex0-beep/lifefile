@@ -1,6 +1,6 @@
 // Zámok aplikácie na tomto zariadení: PIN (uložený iba ako PBKDF2 odtlačok) a voliteľne biometria (WebAuthn).
 // Je to ochrana pred niekým, kto vezme do ruky odomknutý telefón; údaje v databáze chráni prihlásenie a 2FA.
-export type LockConfig = { salt: string; hash: string; minutes: number; credId?: string };
+export type LockConfig = { salt: string; hash: string; minutes: number; credId?: string; nativeBio?: boolean };
 
 const KEY = "lf_lock";
 const LAST = "lf_last_active";

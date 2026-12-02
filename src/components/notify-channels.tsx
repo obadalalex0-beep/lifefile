@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { fmt } from "@/i18n/dictionaries";
 import { useMod } from "@/components/record-module";
+import { isNative, nativePushRegister, platform } from "@/lib/native";
 
 export const VAPID_PUBLIC = "BBfDvs0LmCjzUd85379P8uECnVIG4FEp1m3mY_Q2WIlk57SMWnBs4rq7RJ_5GiH7CcZLBVtLs01_iyXyouTKVM4";
 
@@ -26,6 +27,10 @@ export function NotifyChannels({ userId, email, initial, disabled }: { userId: s
 
   useEffect(() => {
     (async () => {
+      if (isNative()) {
+        const tok = localStorage.getItem("lf_native_push");
+        return setPushState(tok ? "on" : "off");
+      }
       if (!("serviceWorker" in navigator) || !("PushManager" in window) || !("Notification" in window)) return setPushState("unsupported");
       if (Notification.permission === "denied") return setPushState("denied");
       const reg = await navigator.serviceWorker.getRegistration("/sw.js");
@@ -47,6 +52,26 @@ export function NotifyChannels({ userId, email, initial, disabled }: { userId: s
   async function pushOn() {
     setBusy(true);
     setErr("");
+    if (isNative()) {
+      const r = await nativePushRegister();
+      if (r.token) {
+        const { error } = await supabase.from("push_subscriptions").upsert(
+          { owner_id: userId, endpoint: `fcm:${r.token}`, p256dh: "native", auth: platform(), user_agent: navigator.userAgent.slice(0, 200) },
+          { onConflict: "endpoint" },
+        );
+        if (error) setErr(error.message);
+        else {
+          localStorage.setItem("lf_native_push", r.token);
+          if (!c.push_enabled) await save({ push_enabled: true });
+          setPushState("on");
+        }
+      } else {
+        setPushState(r.error === "denied" ? "denied" : "off");
+        setErr(r.error === "denied" ? "" : (r.error ?? ""));
+      }
+      setBusy(false);
+      return;
+    }
     try {
       const perm = await Notification.requestPermission();
       if (perm !== "granted") {
@@ -74,6 +99,14 @@ export function NotifyChannels({ userId, email, initial, disabled }: { userId: s
 
   async function pushOff() {
     setBusy(true);
+    if (isNative()) {
+      const tok = localStorage.getItem("lf_native_push");
+      if (tok) await supabase.from("push_subscriptions").delete().eq("endpoint", `fcm:${tok}`);
+      localStorage.removeItem("lf_native_push");
+      setPushState("off");
+      setBusy(false);
+      return;
+    }
     const reg = await navigator.serviceWorker.getRegistration("/sw.js");
     const sub = await reg?.pushManager.getSubscription();
     if (sub) {

@@ -6,6 +6,7 @@ import { createClient } from "@/lib/supabase/client";
 import { fmt } from "@/i18n/dictionaries";
 import { MAX_TRIES, bioVerify, checkPin, lastActive, readLock, touch, writeLock, type LockConfig } from "@/lib/app-lock";
 import { useMod } from "./record-module";
+import { isNative, nativeBioVerify } from "@/lib/native";
 
 export function LockGate({ children }: { children: ReactNode }) {
   const m = useMod();
@@ -81,11 +82,14 @@ export function LockGate({ children }: { children: ReactNode }) {
   }
 
   async function bio() {
-    if (cfg?.credId && (await bioVerify(cfg.credId))) unlock();
+    if (cfg?.nativeBio && isNative()) {
+      if (await nativeBioVerify(m.lock.useBio)) unlock();
+    } else if (cfg?.credId && (await bioVerify(cfg.credId))) unlock();
   }
+  const hasBio = !!(cfg?.credId || (cfg?.nativeBio && isNative()));
   // Biometriu ponúkneme automaticky raz pri zamknutí
   useEffect(() => {
-    if (locked && cfg?.credId && !bioTried.current) {
+    if (locked && (cfg?.credId || cfg?.nativeBio) && !bioTried.current) {
       bioTried.current = true;
       bio();
     }
@@ -128,7 +132,7 @@ export function LockGate({ children }: { children: ReactNode }) {
           onChange={(e) => setPin(e.target.value.replace(/\D/g, ""))}
         />
         <button className="pbtn" disabled={pin.length < 4}>{m.lock.unlock}</button>
-        {cfg.credId && <button type="button" className="obtn" onClick={bio}>{m.lock.useBio}</button>}
+        {hasBio && <button type="button" className="obtn" onClick={bio}>{m.lock.useBio}</button>}
         <button type="button" className="mt-4 text-sm text-mute underline" onClick={signOut}>{m.lock.forgot}</button>
       </form>
     </main>

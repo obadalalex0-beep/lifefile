@@ -7,6 +7,7 @@ import { HeaderControls } from "@/components/header-controls";
 import { Fab } from "@/components/fab";
 import { InvitePickup } from "@/components/invite-pickup";
 import { LockGate } from "@/components/lock-gate";
+import { NativeBridge } from "@/components/native-bridge";
 import { createClient } from "@/lib/supabase/server";
 
 export default async function AppLayout({ children }: { children: ReactNode }) {
@@ -44,6 +45,7 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
         {children}
       </main>
       <InvitePickup />
+      <NativeBridge />
       <Fab />
       <BottomNav />
     </LockGate>
