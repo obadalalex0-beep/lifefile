@@ -13,6 +13,7 @@ import { SecuritySettings } from "@/components/security-settings";
 import { MonthlyReport } from "@/components/monthly-report";
 import { LockSettings } from "@/components/lock-settings";
 import { SessionsCard } from "@/components/sessions-card";
+import { DeleteAccount } from "@/components/delete-account";
 
 type Theme = "light" | "dark" | "auto";
 
@@ -109,6 +110,8 @@ export function ProfileSettings({ userId, email, theme, notifications, channels,
       <DataExport />
 
       <button className="obtn" style={{ marginTop: 16 }} onClick={logout}>{t.profile.logout}</button>
+
+      <DeleteAccount email={email} />
     </>
   );
 }

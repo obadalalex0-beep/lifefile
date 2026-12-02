@@ -1,7 +1,9 @@
 "use client";
 import { modDicts } from "@/i18n/modules";
 import { Icon, MODULE_ICON } from "@/components/kind";
+import Link from "next/link";
 import { useState, type FormEvent } from "react";
+import { LEGAL_VERSION } from "@/lib/legal";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import { useI18n, setLangCookie } from "@/i18n/provider";
@@ -12,6 +14,7 @@ const EMAIL_RE = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
 export function LoginForm({ callbackError }: { callbackError: boolean }) {
   const { t, lang } = useI18n();
   const md = modDicts[lang];
+  const [agree, setAgree] = useState(false);
   const router = useRouter();
   const [mode, setMode] = useState<"login" | "register">("login");
   const [email, setEmail] = useState("");
@@ -30,6 +33,7 @@ export function LoginForm({ callbackError }: { callbackError: boolean }) {
     if (!EMAIL_RE.test(email.trim())) return fail(t.auth.errEmail);
     if (password.length < 8) return fail(t.auth.errPw);
     if (mode === "register" && password !== password2) return fail(t.auth.errMatch);
+    if (mode === "register" && !agree) return fail(md.legal.agreeErr);
     return true;
   }
   function fail(m: string) {
@@ -59,7 +63,7 @@ export function LoginForm({ callbackError }: { callbackError: boolean }) {
           email: email.trim(),
           password,
           options: {
-            data: { name: email.trim().split("@")[0] },
+            data: { name: email.trim().split("@")[0], terms_accepted_at: new Date().toISOString(), terms_version: LEGAL_VERSION },
             emailRedirectTo: `${location.origin}/auth/callback`,
           },
         });
@@ -170,6 +174,18 @@ export function LoginForm({ callbackError }: { callbackError: boolean }) {
           {mode === "register" && (
             <input className="fld" type="password" autoComplete="new-password" placeholder={t.auth.password2} value={password2} onChange={(e) => setPassword2(e.target.value)} />
           )}
+          {mode === "register" && (
+            <label className="mb-3 flex items-start gap-2.5 text-[13px] leading-snug text-mute">
+              <input type="checkbox" className="mt-0.5 h-4 w-4 flex-none accent-[color:var(--ink)]" checked={agree} onChange={(e) => setAgree(e.target.checked)} />
+              <span>
+                {md.legal.agree.split(/(\{terms\}|\{privacy\})/).map((part, i) =>
+                  part === "{terms}" ? <Link key={i} href="/terms" target="_blank" className="underline">{md.legal.termsLink}</Link>
+                  : part === "{privacy}" ? <Link key={i} href="/privacy" target="_blank" className="underline">{md.legal.privacyLink}</Link>
+                  : <span key={i}>{part}</span>,
+                )}
+              </span>
+            </label>
+          )}
           <button className="pbtn" type="submit" disabled={busy}>
             {busy ? "…" : mode === "register" ? t.auth.submitRegister : t.auth.submitLogin}
           </button>
@@ -195,6 +211,9 @@ export function LoginForm({ callbackError }: { callbackError: boolean }) {
         </button>
       </div>
       <p className="mt-3 px-2 text-center text-xs text-mute">{md.intro.privacy}</p>
+      <p className="mt-2 text-center text-xs text-mute">
+        <Link href="/privacy" className="underline">{md.legal.privacy}</Link> · <Link href="/terms" className="underline">{md.legal.terms}</Link>
+      </p>
       </div>
       </div>
     </div>

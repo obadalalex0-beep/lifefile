@@ -1,7 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { updateSession } from "@/lib/supabase/middleware";
 
-const PUBLIC_PATHS = ["/login", "/auth/callback", "/join"];
+const PUBLIC_PATHS = ["/login", "/auth/callback", "/join", "/privacy", "/terms"];
 
 export async function middleware(request: NextRequest) {
   const { response, user, needsMfa } = await updateSession(request);
@@ -15,7 +15,7 @@ export async function middleware(request: NextRequest) {
     return NextResponse.redirect(url);
   }
   // Prihlásený bez overenia 2FA kódu smie len na /mfa (a odhlásenie cez /login)
-  if (user && needsMfa && path !== "/mfa" && path !== "/login") {
+  if (user && needsMfa && path !== "/mfa" && path !== "/login" && path !== "/privacy" && path !== "/terms") {
     const url = request.nextUrl.clone();
     url.pathname = "/mfa";
     url.search = "";

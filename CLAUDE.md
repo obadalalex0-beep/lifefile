@@ -47,3 +47,8 @@ Ostrá adresa: https://lifefile-app.vercel.app
 - `mobile/` = Capacitor 7 obal (appId `sk.lifefile.app`), načítava https://lifefile-app.vercel.app (`capacitor.config.json` → `server.url`).
   Zmeny webu sa v aplikácii prejavia hneď, bez novej verzie v obchode.
 - Ikony/splash: `mobile/assets/*` → `npm run assets` (v `mobile/`). Android APK zostavuje GitHub Actions `.github/workflows/android.yml`.
+
+## Právne
+- `/privacy`, `/terms` (verejné), texty v `src/lib/legal.ts` – údaje prevádzkovateľa v `OPERATOR` (doplniť!).
+- Súhlas pri registrácii (user metadata `terms_accepted_at`, `terms_version`). Zmazanie účtu: Edge Function `delete-account`
+  (JWT + potvrdenie e-mailom + 2FA), zmaže súbory v `documents/<uid>/` a používateľa (DB kaskádou).
