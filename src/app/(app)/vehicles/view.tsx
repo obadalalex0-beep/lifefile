@@ -105,6 +105,7 @@ export function VehiclesView({ rows, tasks, userId, currency, familyId }: { rows
   const nextTask = (id: string) =>
     tasks.filter((x) => x.vehicle_id === id && !x.completed_at).sort((a, b) => a.due_date.localeCompare(b.due_date))[0];
   const cfg: ModuleConfig = {
+    attach: "vehicle",
     kind: "vehicles",
     table: "vehicles",
     title: m.veh.title,

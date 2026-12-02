@@ -30,6 +30,7 @@ export function SubscriptionsView({ rows, userId, currency, familyId }: { rows: 
     { v: "week", l: m.every.week },
   ];
   const cfg: ModuleConfig = {
+    attach: "subscription",
     kind: "subscriptions",
     table: "subscriptions",
     title: m.sub.title,

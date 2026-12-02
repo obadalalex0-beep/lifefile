@@ -9,6 +9,7 @@ import { addPeriods, todayStr, type Unit } from "@/lib/recurrence";
 import { CURRENCIES, useMod, useMoney } from "@/components/record-module";
 import { IconBox, iconFor } from "@/components/kind";
 import { normalizeUrl, suggestProvider } from "@/lib/providers";
+import { Attachments } from "@/components/attachments";
 
 export type PayRow = {
   id: string;
@@ -351,6 +352,7 @@ export function PaymentsView({ rows, txs, cats, userId, currency, familyId }: { 
             </div>
             )}
             {confirmId === r.id && <div className="note">{m.g.deleteWarn}</div>}
+            {mine && <Attachments kind="payment" entityId={r.id} userId={userId} itemTitle={r.title} />}
           </div>
         )}
       </div>

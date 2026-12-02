@@ -10,6 +10,7 @@ import { modDicts, type ModDict } from "@/i18n/modules";
 import { daysUntil, formatDate } from "@/lib/dates";
 import { IconBox, iconFor, type Kind } from "./kind";
 import { normalizeUrl } from "@/lib/providers";
+import { Attachments, type AttachKind } from "./attachments";
 
 export type Row = Record<string, unknown> & { id: string };
 export type Opt = { v: string; l: string };
@@ -24,6 +25,7 @@ export type Field = {
 
 export type ModuleConfig = {
   kind?: Kind;
+  attach?: AttachKind;
   table: string;
   title: string;
   addLabel: string;
@@ -352,6 +354,7 @@ export function RecordModule({
                         </div>
                       )}
                       {cfg.detail?.(r)}
+                      {cfg.attach && r.owner_id === userId && <Attachments kind={cfg.attach} entityId={r.id} userId={userId} itemTitle={cfg.rowTitle(r)} />}
                       {r.owner_id === userId && (
                       <div className="mt-3 flex flex-wrap gap-2">
                         <button type="button" className="obtn" style={{ width: "auto", marginTop: 0 }} onClick={() => startEdit(r)}>{m.g.edit}</button>

@@ -8,7 +8,7 @@ export default async function DocumentsPage() {
   const [docs, cats] = await Promise.all([
     supabase
       .from("documents")
-      .select("id, title, category_id, issued_on, expires_on, storage_path, mime_type, size_bytes, note, created_at")
+      .select("id, title, category_id, issued_on, expires_on, storage_path, mime_type, size_bytes, note, created_at, entity_type, entity_id")
       .order("created_at", { ascending: false }),
     supabase.from("categories").select("id, key, names").eq("kind", "document").order("key"),
   ]);

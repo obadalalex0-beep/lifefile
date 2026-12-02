@@ -5,6 +5,7 @@ export function ThingsView({ rows, userId, currency, familyId }: { rows: Row[]; 
   const m = useMod();
   const money = useMoney();
   const cfg: ModuleConfig = {
+    attach: "warranty",
     kind: "things",
     table: "warranties",
     title: m.thing.title,

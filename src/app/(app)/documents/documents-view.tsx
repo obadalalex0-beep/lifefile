@@ -5,6 +5,10 @@ import { createClient } from "@/lib/supabase/client";
 import { useI18n } from "@/i18n/provider";
 import { LOCALES, fmt } from "@/i18n/dictionaries";
 import { daysUntil, formatDate } from "@/lib/dates";
+import Link from "next/link";
+import { modDicts } from "@/i18n/modules";
+
+const ENTITY_PATH: Record<string, [string, string]> = { payment: ["payments", "payments"], subscription: ["subscriptions", "subscriptions"], insurance: ["insurance", "insurance"], vehicle: ["vehicles", "vehicles"], warranty: ["things", "things"] };
 
 export type DocRow = {
   id: string;
@@ -17,6 +21,8 @@ export type DocRow = {
   size_bytes: number | null;
   note: string | null;
   created_at: string;
+  entity_type: string | null;
+  entity_id: string | null;
 };
 export type CatRow = { id: string; key: string; names: Record<string, string> };
 
@@ -253,6 +259,14 @@ export function DocumentsView({ userId, docs, cats }: { userId: string; docs: Do
                   {d.expires_on && <div className="text-mute">{t.docs.fExpires}: {formatDate(d.expires_on, locale)}</div>}
                   {d.size_bytes ? <div className="text-mute">{sizeLabel(d.size_bytes)}</div> : null}
                   {d.note && <p className="mt-2">{d.note}</p>}
+                  {d.entity_type && d.entity_id && ENTITY_PATH[d.entity_type] && (
+                    <div className="mt-1 text-mute">
+                      {modDicts[lang].att.belongs}:{" "}
+                      <Link className="underline" href={`/${ENTITY_PATH[d.entity_type][0]}?open=${d.entity_id}`}>
+                        {(modDicts[lang].m as Record<string, string>)[ENTITY_PATH[d.entity_type][1]]}
+                      </Link>
+                    </div>
+                  )}
                   <div className="mt-3 flex flex-wrap gap-2">
                     <button type="button" className="obtn" style={{ width: "auto", marginTop: 0 }} disabled={busy} onClick={() => onOpen(d)}>{t.docs.open}</button>
                     <button type="button" className="obtn" style={{ width: "auto", marginTop: 0 }} disabled={busy} onClick={() => { replaceFor.current = d; replaceRef.current?.click(); }}>{t.docs.replace}</button>
