@@ -12,6 +12,9 @@ jobs:
     defaults:
       run:
         working-directory: mobile
+    env:
+      VERSION_CODE: ${{ github.run_number }}
+      VERSION_NAME: 1.0.${{ github.run_number }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -23,9 +26,37 @@ jobs:
           java-version: 21
       - run: npm ci
       - run: npx cap sync android
-      - run: chmod +x android/gradlew && cd android && ./gradlew assembleDebug --no-daemon
+      - name: Skúšobná verzia (APK)
+        run: chmod +x android/gradlew && cd android && ./gradlew assembleDebug --no-daemon
       - uses: actions/upload-artifact@v4
         with:
           name: LIFEFILE-android
           path: mobile/android/app/build/outputs/apk/debug/app-debug.apk
           retention-days: 30
+
+      # Podpísaná verzia pre Google Play – len ak sú nastavené GitHub Secrets s podpisovým kľúčom
+      - name: Podpisový kľúč
+        id: keystore
+        env:
+          KS: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+        run: |
+          if [ -n "$KS" ]; then
+            echo "$KS" | base64 -d > "$RUNNER_TEMP/upload.jks"
+            echo "path=$RUNNER_TEMP/upload.jks" >> "$GITHUB_OUTPUT"
+          else
+            echo "Podpisový kľúč nie je nastavený – verzia pre Google Play sa nezostaví."
+          fi
+      - name: Verzia pre Google Play (AAB)
+        if: steps.keystore.outputs.path != ''
+        env:
+          ANDROID_KEYSTORE_PATH: ${{ steps.keystore.outputs.path }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: cd android && ./gradlew bundleRelease --no-daemon
+      - uses: actions/upload-artifact@v4
+        if: steps.keystore.outputs.path != ''
+        with:
+          name: LIFEFILE-google-play
+          path: mobile/android/app/build/outputs/bundle/release/app-release.aab
+          retention-days: 90
