@@ -2,7 +2,7 @@
 // Spúšťa ho denne pg_cron po funkcii generate_notifications(). Overenie cez hlavičku x-cron-secret.
 // E-mail sa posiela, len ak je nastavený tajný kľúč RESEND_API_KEY, SMS len s TWILIO_* kľúčmi.
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
-import { createClient } from "npm:@supabase/supabase-js@2.47.10";
+import { createClient, type SupabaseClient } from "npm:@supabase/supabase-js@2.47.10";
 import webpush from "npm:web-push@3.6.7";
 
 type N = {
@@ -85,8 +85,66 @@ async function fcmSend(sa: SA, token: string, title: string, body: string, url: 
 
 const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]!);
 
+const CORS = {
+  "Access-Control-Allow-Origin": APP_URL,
+  "Access-Control-Allow-Headers": "authorization, content-type, apikey, x-client-info",
+  "Access-Control-Allow-Methods": "POST, OPTIONS",
+};
+const TEST: Record<string, [string, string]> = {
+  sk: ["LIFEFILE", "Skúšobné upozornenie – všetko funguje."],
+  en: ["LIFEFILE", "Test notification – everything works."],
+  cs: ["LIFEFILE", "Zkušební upozornění – vše funguje."],
+};
+
+// Skúšobné upozornenie pre prihláseného používateľa (tlačidlo v Profile)
+async function sendTest(req: Request, supabase: SupabaseClient) {
+  const json = (b: unknown, status = 200) => new Response(JSON.stringify(b), { status, headers: { ...CORS, "Content-Type": "application/json" } });
+  const token = (req.headers.get("authorization") ?? "").replace(/^Bearer /, "");
+  const { data: u } = await supabase.auth.getUser(token);
+  if (!u?.user) return json({ error: "unauthorized" }, 401);
+  const uid = u.user.id;
+  const [{ data: vPriv }, { data: vPub }, { data: subs }, { data: p }] = await Promise.all([
+    supabase.rpc("app_secret", { secret_name: "vapid_private" }),
+    supabase.rpc("app_secret", { secret_name: "vapid_public" }),
+    supabase.from("push_subscriptions").select("id, endpoint, p256dh, auth").eq("owner_id", uid).limit(10),
+    supabase.from("user_profiles").select("language").eq("id", uid).maybeSingle(),
+  ]);
+  if (vPriv && vPub) webpush.setVapidDetails("mailto:noreply@lifefile.app", vPub as string, vPriv as string);
+  let fcmSa: SA | null = null;
+  try {
+    const raw = Deno.env.get("FCM_SERVICE_ACCOUNT");
+    if (raw) fcmSa = JSON.parse(raw) as SA;
+  } catch {
+    fcmSa = null;
+  }
+  const [title, body] = TEST[(p?.language as string) ?? "sk"] ?? TEST.sk;
+  const out = { devices: subs?.length ?? 0, sent: 0, failed: 0, fcm_configured: !!fcmSa, errors: [] as string[] };
+  for (const sub of (subs ?? []) as { id: string; endpoint: string; p256dh: string; auth: string }[]) {
+    try {
+      if (sub.endpoint.startsWith("fcm:")) {
+        if (!fcmSa) { out.failed++; out.errors.push("fcm_not_configured"); continue; }
+        const r = await fcmSend(fcmSa, sub.endpoint.slice(4), title, body, "/profile");
+        if (r === "ok") out.sent++;
+        else { out.failed++; out.errors.push(`fcm_${r}`); if (r === "gone") await supabase.from("push_subscriptions").delete().eq("id", sub.id); }
+      } else {
+        if (!vPriv) { out.failed++; continue; }
+        await webpush.sendNotification({ endpoint: sub.endpoint, keys: { p256dh: sub.p256dh, auth: sub.auth } }, JSON.stringify({ title, body, url: "/profile", tag: "test" }));
+        out.sent++;
+      }
+    } catch (e) {
+      out.failed++;
+      const code = (e as { statusCode?: number }).statusCode;
+      if (code === 404 || code === 410) await supabase.from("push_subscriptions").delete().eq("id", sub.id);
+      out.errors.push(String((e as Error).message ?? e).slice(0, 120));
+    }
+  }
+  return json(out);
+}
+
 Deno.serve(async (req) => {
+  if (req.method === "OPTIONS") return new Response("ok", { headers: CORS });
   const supabase = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
+  if (!req.headers.get("x-cron-secret") && (req.headers.get("authorization") ?? "").startsWith("Bearer ")) return sendTest(req, supabase);
   const { data: cronSecret } = await supabase.rpc("app_secret", { secret_name: "cron_secret" });
   if (!cronSecret || req.headers.get("x-cron-secret") !== cronSecret) return new Response("forbidden", { status: 403 });
 

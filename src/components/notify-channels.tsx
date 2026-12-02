@@ -24,6 +24,7 @@ export function NotifyChannels({ userId, email, initial, disabled }: { userId: s
   const [pushState, setPushState] = useState<"unknown" | "unsupported" | "denied" | "off" | "on">("unknown");
   const [err, setErr] = useState("");
   const [busy, setBusy] = useState(false);
+  const [testMsg, setTestMsg] = useState("");
 
   useEffect(() => {
     (async () => {
@@ -97,6 +98,17 @@ export function NotifyChannels({ userId, email, initial, disabled }: { userId: s
     }
   }
 
+  async function sendTest() {
+    setTestMsg(m.ntf.testSending);
+    const { data, error } = await supabase.functions.invoke("send-notifications", { body: { test: true } });
+    const r = data as { devices?: number; sent?: number; fcm_configured?: boolean; errors?: string[] } | null;
+    if (error || !r) return setTestMsg(fmt(m.ntf.testFail, { e: String(error?.message ?? "?") }));
+    if (!r.devices) return setTestMsg(m.ntf.testNone);
+    if (r.sent) return setTestMsg(fmt(m.ntf.testOk, { n: r.sent }) + (r.errors?.includes("fcm_not_configured") ? ` ${m.ntf.testFcm}` : ""));
+    if (r.errors?.includes("fcm_not_configured")) return setTestMsg(m.ntf.testFcm);
+    setTestMsg(fmt(m.ntf.testFail, { e: (r.errors ?? []).join(", ") || "?" }));
+  }
+
   async function pushOff() {
     setBusy(true);
     if (isNative()) {
@@ -152,6 +164,12 @@ export function NotifyChannels({ userId, email, initial, disabled }: { userId: s
             {pushState === "unsupported" && <p className="note">{m.ntf.pushUnsupported}</p>}
             {pushState === "denied" && <p className="note text-bad">{m.ntf.pushDenied}</p>}
             {pushState === "off" && <button type="button" className="obtn" disabled={busy} onClick={pushOn}>{busy ? "…" : m.ntf.pushOn}</button>}
+            {pushState === "on" && (
+              <>
+                <button type="button" className="obtn" onClick={sendTest}>{m.ntf.testBtn}</button>
+                {testMsg && <p className="note">{testMsg}</p>}
+              </>
+            )}
             {pushState === "on" && (
               <div className="flex items-center justify-between gap-2">
                 <span className="text-sm text-ok">✓ {m.ntf.pushActive}</span>
