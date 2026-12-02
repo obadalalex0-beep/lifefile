@@ -31,6 +31,8 @@ Ostrá adresa: https://lifefile-app.vercel.app
 - Push: VAPID kľúče vo Vault (`vapid_public`, `vapid_private`), verejný aj v
   `src/components/notify-channels.tsx`. E-mail: Edge secret `RESEND_API_KEY` (+ `MAIL_FROM`).
   SMS: `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`, `TWILIO_FROM`.
+- Mesačný výpis: Edge Function `monthly-statement` (cron `lifefile-monthly-statement`, 1. deň o 06:13 UTC;
+  ručne z Profilu cez JWT, max raz za 10 min), nastavenie `user_settings.monthly_report`.
 
 ## Bezpečnosť (nemeniť bez dôvodu)
 - 2FA (TOTP): `/mfa`, Profil → Bezpečnosť. Middleware posiela reláciu aal1 s overeným faktorom na `/mfa`.

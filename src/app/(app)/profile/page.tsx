@@ -7,7 +7,7 @@ export default async function ProfilePage() {
   const supabase = await createClient();
   const { data } = await supabase
     .from("user_settings")
-    .select("notifications_enabled, in_app_enabled, push_enabled, email_enabled, sms_enabled, phone, default_offsets")
+    .select("notifications_enabled, in_app_enabled, push_enabled, email_enabled, sms_enabled, phone, default_offsets, monthly_report, last_report_at")
     .eq("user_id", user!.id)
     .maybeSingle();
   return (
@@ -16,6 +16,8 @@ export default async function ProfilePage() {
       email={user!.email ?? ""}
       theme={theme}
       notifications={data?.notifications_enabled ?? true}
+      monthlyReport={data?.monthly_report ?? true}
+      lastReportAt={data?.last_report_at ?? null}
       offsets={(data?.default_offsets ?? {}) as Record<string, number[]>}
       channels={{
         in_app_enabled: data?.in_app_enabled ?? true,

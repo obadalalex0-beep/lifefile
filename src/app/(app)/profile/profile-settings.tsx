@@ -10,10 +10,11 @@ import { NotifyChannels, type Channels } from "@/components/notify-channels";
 import { NotifyOffsets, type Offsets } from "@/components/notify-offsets";
 import { DataExport } from "@/components/data-export";
 import { SecuritySettings } from "@/components/security-settings";
+import { MonthlyReport } from "@/components/monthly-report";
 
 type Theme = "light" | "dark" | "auto";
 
-export function ProfileSettings({ userId, email, theme, notifications, channels, offsets }: { userId: string; email: string; theme: Theme; notifications: boolean; channels: Channels; offsets: Offsets }) {
+export function ProfileSettings({ userId, email, theme, notifications, channels, offsets, monthlyReport, lastReportAt }: { userId: string; email: string; theme: Theme; notifications: boolean; channels: Channels; offsets: Offsets; monthlyReport: boolean; lastReportAt: string | null }) {
   const { t, lang } = useI18n();
   const md = useMod();
   const router = useRouter();
@@ -100,6 +101,7 @@ export function ProfileSettings({ userId, email, theme, notifications, channels,
 
       <NotifyChannels userId={userId} email={email} initial={channels} disabled={!notif} />
       <NotifyOffsets userId={userId} initial={offsets} disabled={!notif} />
+      <MonthlyReport userId={userId} email={email} initial={monthlyReport} lastAt={lastReportAt} />
       <DataExport />
 
       <button className="obtn" style={{ marginTop: 16 }} onClick={logout}>{t.profile.logout}</button>
