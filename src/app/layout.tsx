@@ -7,6 +7,7 @@ import { I18nProvider } from "@/i18n/provider";
 export const metadata: Metadata = {
   title: "LIFEFILE",
   description: "Your Life. Your Documents. Your Deadlines. One Place.",
+  appleWebApp: { capable: true, title: "LIFEFILE", statusBarStyle: "default" },
 };
 
 export const viewport: Viewport = {

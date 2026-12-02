@@ -173,6 +173,10 @@ export function PaymentsView({ rows, txs, cats, userId, currency, familyId }: { 
       const restart = old.due_date !== form.due_date || repeatKey(old.recurrence_unit, old.recurrence_interval) !== form.repeat;
       const extra = restart ? { series_id: crypto.randomUUID(), period_index: 0, anchor_due_date: form.due_date, recurrence_paused: false } : {};
       res = await supabase.from("payments").update({ ...p, ...extra }).eq("id", editId);
+      // Staré obdobia pôvodnej série ostávajú v histórii, ale už sa z nich neplánuje ďalej.
+      if (!res.error && restart) {
+        await supabase.from("payments").update({ recurrence_paused: true }).eq("series_id", old.series_id).neq("id", editId);
+      }
     } else {
       res = await supabase.from("payments").insert({ ...p, owner_id: userId, anchor_due_date: form.due_date, period_index: 0 });
     }
@@ -261,6 +265,10 @@ export function PaymentsView({ rows, txs, cats, userId, currency, familyId }: { 
     setBusy(true);
     await supabase.from("payment_transactions").delete().eq("payment_id", r.id);
     const { error: err } = await supabase.from("payments").delete().eq("id", r.id);
+    // Zmazaním aktuálnej opakovanej platby sa séria končí (zaplatená história ostáva).
+    if (!err && r.status !== "paid" && r.recurrence_unit) {
+      await supabase.from("payments").update({ recurrence_paused: true }).eq("series_id", r.series_id);
+    }
     setBusy(false);
     if (err) return setError(err.message);
     setConfirmId(null);
