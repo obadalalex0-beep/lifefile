@@ -4,10 +4,11 @@ import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import { useI18n, setLangCookie } from "@/i18n/provider";
 import { LANGS, LANG_NAMES, type Lang } from "@/i18n/dictionaries";
+import { NotifyChannels, type Channels } from "@/components/notify-channels";
 
 type Theme = "light" | "dark" | "auto";
 
-export function ProfileSettings({ userId, email, theme, notifications }: { userId: string; email: string; theme: Theme; notifications: boolean }) {
+export function ProfileSettings({ userId, email, theme, notifications, channels }: { userId: string; email: string; theme: Theme; notifications: boolean; channels: Channels }) {
   const { t, lang } = useI18n();
   const router = useRouter();
   const [themeState, setTheme] = useState<Theme>(theme);
@@ -80,6 +81,8 @@ export function ProfileSettings({ userId, email, theme, notifications }: { userI
           <button type="button" role="switch" aria-checked={notif} aria-label={t.profile.notifications} className={`sw${notif ? " on" : ""}`} onClick={saveNotif} />
         </div>
       </div>
+
+      <NotifyChannels userId={userId} email={email} initial={channels} disabled={!notif} />
 
       <button className="obtn" style={{ marginTop: 16 }} onClick={logout}>{t.profile.logout}</button>
     </>

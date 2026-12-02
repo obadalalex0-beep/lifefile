@@ -1,0 +1,31 @@
+# LIFEFILE – pravidlá pre Claude
+
+Aplikácia: Next.js 15 (App Router) + Supabase (projekt `wlrkmttyyakajravvotw`) + Vercel
+(tím `sameagency`, projekt `lifefile-app`, ID `prj_bN1CCzgoCz8GVUpuApczlE4AIHoP`).
+Ostrá adresa: https://lifefile-app.vercel.app
+
+## Spolupráca s používateľom
+- Komunikuj po slovensky, jednoducho, bez technického žargónu.
+- Každú hotovú zmenu: build (`npx next build`) → commit → push na `main` → nasadiť priamo do
+  produkcie (Vercel `create_deployment` s `target: "production"` a `gitSource` GitHub
+  `obadalalex0-beep/lifefile`). Používateľ chce zmeny vidieť hneď na lifefile-app.vercel.app.
+- Na konci každej práce ponúkni ďalšie kroky cez výber (AskUserQuestion, 2–4 možnosti,
+  odporúčaná prvá). Po kliknutí ju rovno urob, bez ďalších otázok.
+
+## Dizajn
+- Biele / jemne krémové pozadie, žiadna modrá, žiadne „AI" farby, žiadne emoji logá.
+- Svetlý aj tmavý režim (CSS premenné v `src/app/globals.css`), texty v sk/en/cs
+  (`src/i18n/dictionaries.ts`, moduly v `src/i18n/modules.ts`).
+- Dolné menu: Domov, Platby, Kalendár, Profil.
+
+## Pravidlá správania
+- Opakovaná platba: ďalší termín vždy od pôvodného dňa série (`anchor_due_date`), s ohľadom
+  na koniec mesiaca (`src/lib/recurrence.ts`). Nikdy automaticky „zaplatené". História sa nemaže.
+- Upozornenia sa dajú vypnúť globálne aj pri každej položke (`notifications_enabled`).
+
+## Upozornenia
+- `generate_notifications()` (SQL) + Edge Function `send-notifications` (kód v
+  `supabase/functions/`), spúšťa pg_cron `lifefile-daily-notifications` o 05:00 UTC.
+- Push: VAPID kľúče vo Vault (`vapid_public`, `vapid_private`), verejný aj v
+  `src/components/notify-channels.tsx`. E-mail: Edge secret `RESEND_API_KEY` (+ `MAIL_FROM`).
+  SMS: `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`, `TWILIO_FROM`.
