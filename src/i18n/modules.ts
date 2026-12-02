@@ -301,6 +301,8 @@ const sk = {
   },
   home: {
     upcoming: "Blíži sa",
+    search: "Hľadať platbu, auto, poistenie, vec…",
+    noHits: "Nič sa nenašlo.",
   },
 };
 
@@ -606,6 +608,8 @@ const en: ModDict = {
   },
   home: {
     upcoming: "Coming up",
+    search: "Search payments, cars, insurance, things…",
+    noHits: "Nothing found.",
   },
 };
 
@@ -909,6 +913,8 @@ const cs: ModDict = {
   },
   home: {
     upcoming: "Blíží se",
+    search: "Hledat platbu, auto, pojištění, věc…",
+    noHits: "Nic se nenašlo.",
   },
 };
 

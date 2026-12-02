@@ -59,6 +59,12 @@ export function DocumentsView({ userId, docs, cats }: { userId: string; docs: Do
 
 
   useEffect(() => {
+    const openParam = new URLSearchParams(window.location.search).get("open");
+    if (openParam) {
+      setOpenId(openParam);
+      window.history.replaceState(null, "", window.location.pathname);
+      setTimeout(() => document.getElementById(`item-${openParam}`)?.scrollIntoView({ behavior: "smooth", block: "center" }), 100);
+    }
     if (new URLSearchParams(window.location.search).get("add")) {
       setAdding(true);
       window.history.replaceState(null, "", window.location.pathname);
@@ -233,7 +239,7 @@ export function DocumentsView({ userId, docs, cats }: { userId: string; docs: Do
           const c = catById(d.category_id);
           const isOpen = openId === d.id;
           return (
-            <div key={d.id} className="row" style={{ display: "block" }}>
+            <div key={d.id} id={`item-${d.id}`} className="row" style={{ display: "block" }}>
               <button type="button" className="flex w-full items-center gap-3 bg-transparent text-left" onClick={() => { setOpenId(isOpen ? null : d.id); setConfirmId(null); }}>
                 <div className="flex-1">
                   <div className="text-[15px] font-medium">{d.title}</div>

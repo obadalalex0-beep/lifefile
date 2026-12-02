@@ -89,6 +89,12 @@ export function PaymentsView({ rows, txs, cats, userId, currency, familyId }: { 
 
   const [more, setMore] = useState(false);
   useEffect(() => {
+    const openParam = new URLSearchParams(window.location.search).get("open");
+    if (openParam) {
+      setOpenId(openParam);
+      window.history.replaceState(null, "", window.location.pathname);
+      setTimeout(() => document.getElementById(`item-${openParam}`)?.scrollIntoView({ behavior: "smooth", block: "center" }), 100);
+    }
     if (new URLSearchParams(window.location.search).get("add")) {
       setMode("add");
       window.history.replaceState(null, "", window.location.pathname);
@@ -288,7 +294,7 @@ export function PaymentsView({ rows, txs, cats, userId, currency, familyId }: { 
     const late = r.status !== "paid" && n < 0;
     const mine = r.owner_id === userId;
     return (
-      <div className="row" style={{ display: "block" }}>
+      <div id={`item-${r.id}`} className="row" style={{ display: "block" }}>
         <div className="flex items-center gap-3">
           <button type="button" className="flex min-w-0 flex-1 items-center gap-3 bg-transparent text-left" onClick={() => { setOpenId(isOpen ? null : r.id); setConfirmId(null); }}>
             <IconBox d={iconFor("payments", { catKey: catKey(r.category_id), title: r.title })} />

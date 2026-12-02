@@ -106,6 +106,12 @@ export function RecordModule({
   const set = (k: string, v: string | boolean) => setForm((f) => ({ ...f, [k]: v }));
 
   useEffect(() => {
+    const openParam = new URLSearchParams(window.location.search).get("open");
+    if (openParam) {
+      setOpenId(openParam);
+      window.history.replaceState(null, "", window.location.pathname);
+      setTimeout(() => document.getElementById(`item-${openParam}`)?.scrollIntoView({ behavior: "smooth", block: "center" }), 100);
+    }
     if (new URLSearchParams(window.location.search).get("add")) {
       setMode("add");
       window.history.replaceState(null, "", window.location.pathname);
@@ -311,7 +317,7 @@ export function RecordModule({
               const isOpen = openId === r.id;
               const pill = cfg.pill?.(r);
               return (
-                <div key={r.id} className="row" style={{ display: "block" }}>
+                <div key={r.id} id={`item-${r.id}`} className="row" style={{ display: "block" }}>
                   <button type="button" className="flex w-full items-center gap-3 bg-transparent text-left" onClick={() => { setOpenId(isOpen ? null : r.id); setConfirmId(null); }}>
                     {cfg.kind && <IconBox d={iconFor(cfg.kind, { title: cfg.rowTitle(r) })} />}
                     <div className="min-w-0 flex-1">

@@ -5,6 +5,7 @@ import { LOCALES, fmt } from "@/i18n/dictionaries";
 import { modDicts } from "@/i18n/modules";
 import { daysUntil } from "@/lib/dates";
 import { Icon, IconBox, MODULE_ICON, iconFor, type Kind } from "@/components/kind";
+import { GlobalSearch } from "@/components/global-search";
 
 const MODULES = ["payments", "subscriptions", "insurance", "vehicles", "documents", "things", "stats"] as const;
 const HORIZON = 30; // koľko dní dopredu ukazovať v „Blíži sa"
@@ -76,6 +77,8 @@ export default async function DashboardPage() {
       <div className="text-sm text-mute">
         {new Date().toLocaleDateString(LOCALES[lang], { weekday: "long", day: "numeric", month: "long", year: "numeric" })}
       </div>
+
+      <GlobalSearch />
 
       {showStart && (
         <div className="card">
