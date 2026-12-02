@@ -6,6 +6,7 @@ import { BottomNav } from "@/components/bottom-nav";
 import { HeaderControls } from "@/components/header-controls";
 import { Fab } from "@/components/fab";
 import { InvitePickup } from "@/components/invite-pickup";
+import { LockGate } from "@/components/lock-gate";
 import { createClient } from "@/lib/supabase/server";
 
 export default async function AppLayout({ children }: { children: ReactNode }) {
@@ -20,7 +21,7 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
   const showBell = st?.in_app_enabled !== false && st?.notifications_enabled !== false;
   const unread = showBell ? count ?? 0 : 0;
   return (
-    <>
+    <LockGate>
       <main className="wrap">
         <div className="sticky top-0 z-10 flex items-center justify-between bg-bg py-2.5">
           <Link href="/" className="text-[15px] font-bold tracking-[2px]">LIFEFILE</Link>
@@ -45,6 +46,6 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
       <InvitePickup />
       <Fab />
       <BottomNav />
-    </>
+    </LockGate>
   );
 }

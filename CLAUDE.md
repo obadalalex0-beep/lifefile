@@ -40,3 +40,4 @@ Ostrá adresa: https://lifefile-app.vercel.app
   a `require_mfa_docs` na storage bucket `documents`. Nové tabuľky s údajmi musia dostať tiež `require_mfa`.
 - Čísla platobných kariet sa nikdy neukladajú: `src/lib/card-guard.ts` + DB `public.no_card_number()`.
 - Bezpečnostné hlavičky (CSP, HSTS, frame-ancestors) v `next.config.mjs`; nový externý zdroj treba pridať do CSP.
+- Zámok aplikácie (na zariadení): `src/lib/app-lock.ts`, `LockGate` v `(app)/layout.tsx`; PIN len ako PBKDF2 hash v localStorage, biometria cez WebAuthn, 5 zlých pokusov = odhlásenie.
