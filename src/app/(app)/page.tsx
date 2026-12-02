@@ -3,47 +3,64 @@ import { createClient } from "@/lib/supabase/server";
 import { getI18n } from "@/i18n/server";
 import { LOCALES, fmt } from "@/i18n/dictionaries";
 import { modDicts } from "@/i18n/modules";
+import { daysUntil } from "@/lib/dates";
+import { Icon, IconBox, MODULE_ICON, iconFor, type Kind } from "@/components/kind";
 
-type PaymentRow = { id: string; title: string; amount: number | string; currency: string; due_date: string; status: string };
+const MODULES = ["payments", "subscriptions", "insurance", "vehicles", "documents", "things", "stats"] as const;
+const HORIZON = 30; // koľko dní dopredu ukazovať v „Blíži sa"
 
-function daysUntil(dateStr: string): number {
-  const [y, m, d] = dateStr.split("-").map(Number);
-  const due = new Date(y, m - 1, d).getTime();
-  const now = new Date();
-  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
-  return Math.round((due - today) / 86400000);
-}
-
-const MODULES = [
-  { key: "payments", href: "/payments", icon: "M3 6h18v12H3zM3 10h18M7 15h3" },
-  { key: "subscriptions", href: "/subscriptions", icon: "M4 12a8 8 0 0114-5.3M20 12a8 8 0 01-14 5.3M18 3v4h-4M6 21v-4h4" },
-  { key: "insurance", href: "/insurance", icon: "M12 3l8 3v6c0 4.5-3.4 8.3-8 9-4.6-.7-8-4.5-8-9V6z" },
-  { key: "vehicles", href: "/vehicles", icon: "M5 16V11l2-5h10l2 5v5M3 16h18v3H3zM7 19v1M17 19v1M5 11h14" },
-  { key: "documents", href: "/documents", icon: "M7 3h7l5 5v13H7zM14 3v5h5M10 13h6M10 17h6" },
-  { key: "things", href: "/things", icon: "M4 8l8-4 8 4v8l-8 4-8-4zM4 8l8 4 8-4M12 12v8" },
-  { key: "stats", href: "/stats", icon: "M4 20V10M10 20V4M16 20v-7M22 20H2" },
-] as const;
+type Up = { kind: Kind; title: string; sub: string; date: string; href: string; icon: string };
 
 export default async function DashboardPage() {
   const { lang, dict: t, user, profile } = await getI18n();
+  const m = modDicts[lang];
   const supabase = await createClient();
+  const money = (a: number, c: string) => new Intl.NumberFormat(LOCALES[lang], { style: "currency", currency: c.trim() }).format(a);
 
-  const [payments, docs, subs] = await Promise.all([
-    supabase
-      .from("payments")
-      .select("id, title, amount, currency, due_date, status")
-      .in("status", ["unpaid", "partial", "overdue"])
-      .order("due_date", { ascending: true })
-      .limit(10),
-    supabase.from("documents").select("id", { count: "exact", head: true }),
-    supabase.from("subscriptions").select("id", { count: "exact", head: true }).eq("status", "active"),
+  const [pay, cats, subs, ins, maint, veh, war, docs] = await Promise.all([
+    supabase.from("payments").select("id, title, amount, currency, due_date, category_id").in("status", ["unpaid", "partial", "overdue"]),
+    supabase.from("categories").select("id, key, names").eq("kind", "payment"),
+    supabase.from("subscriptions").select("id, name, price, currency, next_payment_date").eq("status", "active"),
+    supabase.from("insurances").select("id, insurer, type, premium, currency, renewal_date, end_date").neq("status", "ended"),
+    supabase.from("vehicle_maintenance").select("id, vehicle_id, kind, title, due_date").is("completed_at", null),
+    supabase.from("vehicles").select("id, make, model, plate"),
+    supabase.from("warranties").select("id, name, warranty_end"),
+    supabase.from("documents").select("id, title, expires_on"),
   ]);
 
-  const m = modDicts[lang];
-  const rows: PaymentRow[] = payments.data ?? [];
-  const soon = rows.filter((r) => daysUntil(r.due_date) <= 14).length;
+  const up: Up[] = [];
+  for (const p of pay.data ?? []) {
+    const c = (cats.data ?? []).find((x) => x.id === p.category_id);
+    const cn = c ? (c.names as Record<string, string>)[lang] ?? c.key : m.pay.invoice;
+    up.push({ kind: "payments", title: p.title, sub: `${cn} · ${money(Number(p.amount), p.currency)}`, date: p.due_date, href: "/payments", icon: iconFor("payments", { catKey: c?.key, title: p.title }) });
+  }
+  for (const s of subs.data ?? []) if (s.next_payment_date)
+    up.push({ kind: "subscriptions", title: s.name, sub: `${m.m.subscriptions} · ${money(Number(s.price), s.currency)}`, date: s.next_payment_date, href: "/subscriptions", icon: iconFor("subscriptions") });
+  const types = m.ins.types as Record<string, string>;
+  for (const x of ins.data ?? []) {
+    const d = x.renewal_date ?? x.end_date;
+    if (d) up.push({ kind: "insurance", title: `${types[x.type] ?? x.type} · ${x.insurer}`, sub: [m.m.insurance, x.premium ? money(Number(x.premium), x.currency) : ""].filter(Boolean).join(" · "), date: d, href: "/insurance", icon: iconFor("insurance") });
+  }
+  const kinds = m.veh.kind as Record<string, string>;
+  for (const x of maint.data ?? []) {
+    const v = (veh.data ?? []).find((v) => v.id === x.vehicle_id);
+    const car = v ? v.plate || [v.make, v.model].filter(Boolean).join(" ") : m.m.vehicles;
+    up.push({ kind: "vehicles", title: kinds[x.kind] ?? x.kind, sub: car, date: x.due_date, href: "/vehicles", icon: iconFor("vehicles") });
+  }
+  for (const x of war.data ?? []) if (x.warranty_end)
+    up.push({ kind: "things", title: x.name, sub: m.cal.warranty, date: x.warranty_end, href: "/things", icon: iconFor("things") });
+  for (const x of docs.data ?? []) if (x.expires_on)
+    up.push({ kind: "documents", title: x.title, sub: m.cal.docExp, date: x.expires_on, href: "/documents", icon: iconFor("documents") });
+
+  // Po splatnosti iba platby (ostatné sa po termíne už neukazujú), ostatné do 30 dní
+  const soon = up
+    .filter((u) => {
+      const d = daysUntil(u.date);
+      return d <= HORIZON && (d >= 0 || u.kind === "payments" || u.kind === "vehicles");
+    })
+    .sort((a, b) => a.date.localeCompare(b.date));
+  const badge = (k: string) => soon.filter((u) => u.kind === k).length;
   const name = profile?.display_name || user?.email?.split("@")[0] || "";
-  const money = (a: number, c: string) => new Intl.NumberFormat(LOCALES[lang], { style: "currency", currency: c }).format(a);
 
   return (
     <>
@@ -52,60 +69,45 @@ export default async function DashboardPage() {
         {new Date().toLocaleDateString(LOCALES[lang], { weekday: "long", day: "numeric", month: "long", year: "numeric" })}
       </div>
 
-      <div className="mt-3 grid grid-cols-2 gap-3">
-        {[
-          { n: rows.length, l: t.dash.pending, href: "/payments" },
-          { n: soon, l: t.dash.soon14, href: "/calendar" },
-          { n: docs.count ?? 0, l: t.dash.docs, href: "/documents" },
-          { n: subs.count ?? 0, l: t.dash.subs, href: "/subscriptions" },
-        ].map((s) => {
-          const inner = (
-            <>
-              <div className="text-[30px] font-bold tracking-tight">{s.n}</div>
-              <div className="text-xs text-mute">{s.l}</div>
-            </>
-          );
-          const cls = "block rounded-[14px] bg-card p-3.5";
-          const st = { border: "1px solid var(--line)" };
-          return s.href ? (
-            <Link key={s.l} href={s.href} className={cls} style={st}>{inner}</Link>
-          ) : (
-            <div key={s.l} className={cls} style={st}>{inner}</div>
+      <div className="card">
+        <h2 className="h2">{m.home.upcoming}</h2>
+        {soon.length === 0 && <p className="py-3 text-center text-sm text-mute">{t.dash.none}</p>}
+        {soon.slice(0, 8).map((u, i) => {
+          const d = daysUntil(u.date);
+          const tone = d < 0 ? "text-bad" : d <= 7 ? "text-warn" : "text-ok";
+          const label = d < 0 ? fmt(t.dash.overdue, { n: -d }) : d === 0 ? t.dash.today : fmt(t.dash.inDays, { n: d });
+          return (
+            <Link key={i} href={u.href} className="row">
+              <IconBox d={u.icon} />
+              <div className="min-w-0 flex-1">
+                <div className="truncate text-[16px] font-medium">{u.title}</div>
+                <div className="mt-0.5 truncate text-[13px] text-mute">{u.sub}</div>
+              </div>
+              <span className={`pill ${tone}`}>{label}</span>
+            </Link>
           );
         })}
+        {soon.length > 8 && (
+          <Link href="/calendar" className="row justify-center text-sm text-mute underline">{m.cal.title} (+{soon.length - 8})</Link>
+        )}
       </div>
 
       <div className="card">
         <h2 className="h2">{m.modules}</h2>
         <div className="grid grid-cols-3 gap-2.5 sm:grid-cols-4">
-          {MODULES.map((x) => (
-            <Link key={x.key} href={x.href} className="flex flex-col items-center gap-1.5 rounded-[14px] px-1 py-3 text-center" style={{ border: "1px solid var(--line)" }}>
-              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.6} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                <path d={x.icon} />
-              </svg>
-              <span className="text-[12px] font-medium leading-tight">{m.m[x.key]}</span>
-            </Link>
-          ))}
+          {MODULES.map((k) => {
+            const n = k === "stats" ? 0 : badge(k);
+            return (
+              <Link key={k} href={`/${k}`} className="relative flex flex-col items-center gap-2 rounded-[16px] px-1 py-4 text-center" style={{ background: "var(--soft)" }}>
+                {n > 0 && (
+                  <span className="absolute right-2 top-2 flex h-[22px] min-w-[22px] items-center justify-center rounded-full bg-ink px-1.5 text-[11px] font-bold text-bg">{n}</span>
+                )}
+                <Icon d={MODULE_ICON[k]} size={26} />
+                <span className="text-[13px] font-semibold leading-tight">{m.m[k]}</span>
+              </Link>
+            );
+          })}
         </div>
-      </div>
-
-      <div className="card">
-        <h2 className="h2">{t.dash.attention}</h2>
-        {rows.length === 0 && <p className="py-4 text-center text-sm text-mute">{t.dash.none}</p>}
-        {rows.map((r) => {
-          const d = daysUntil(r.due_date);
-          const tone = d < 0 ? "text-bad" : d <= 7 ? "text-warn" : "text-ok";
-          const label = d < 0 ? fmt(t.dash.overdue, { n: -d }) : d === 0 ? t.dash.today : fmt(t.dash.inDays, { n: d });
-          return (
-            <div key={r.id} className="row">
-              <div className="flex-1">
-                <div className="text-[15px] font-medium">{r.title}</div>
-                <div className="mt-0.5 text-xs text-mute">{money(Number(r.amount), r.currency)}</div>
-              </div>
-              <span className={`pill ${tone}`}>{label}</span>
-            </div>
-          );
-        })}
       </div>
     </>
   );

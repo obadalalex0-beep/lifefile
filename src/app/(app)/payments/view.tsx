@@ -1,12 +1,13 @@
 "use client";
-import { useMemo, useState, type FormEvent } from "react";
+import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import { useI18n } from "@/i18n/provider";
 import { LOCALES, fmt } from "@/i18n/dictionaries";
 import { daysUntil, formatDate } from "@/lib/dates";
 import { addPeriods, todayStr, type Unit } from "@/lib/recurrence";
-import { CURRENCIES, SummaryCard, useMod, useMoney } from "@/components/record-module";
+import { CURRENCIES, useMod, useMoney } from "@/components/record-module";
+import { IconBox, iconFor } from "@/components/kind";
 
 export type PayRow = {
   id: string;
@@ -68,7 +69,6 @@ export function PaymentsView({ rows, txs, cats, userId, currency }: { rows: PayR
   const locale = LOCALES[lang];
 
   const blank = (): Form => ({ title: "", category_id: "", payee: "", amount: "", currency, due_date: todayStr(), repeat: "month", reference: "", note: "", notifications_enabled: true });
-  const [tab, setTab] = useState<"open" | "paid">("open");
   const [mode, setMode] = useState<"list" | "add" | "edit">("list");
   const [editId, setEditId] = useState<string | null>(null);
   const [form, setForm] = useState<Form>(blank);
@@ -78,6 +78,13 @@ export function PaymentsView({ rows, txs, cats, userId, currency }: { rows: PayR
   const [error, setError] = useState("");
   const [msg, setMsg] = useState("");
 
+  const [more, setMore] = useState(false);
+  useEffect(() => {
+    if (new URLSearchParams(window.location.search).get("add")) {
+      setMode("add");
+      window.history.replaceState(null, "", window.location.pathname);
+    }
+  }, []);
   const set = <K extends keyof Form>(k: K, v: Form[K]) => setForm((f) => ({ ...f, [k]: v }));
   const catName = (id: string | null) => {
     const c = cats.find((x) => x.id === id);
@@ -245,27 +252,82 @@ export function PaymentsView({ rows, txs, cats, userId, currency }: { rows: PayR
     return <span className={`pill ${tone}`}>{label}</span>;
   }
 
-  const list = tab === "open" ? openRows : paidRows;
+  const catKey = (id: string | null) => cats.find((x) => x.id === id)?.key ?? null;
+  const repText = (r: PayRow) => {
+    const k = repeatKey(r.recurrence_unit, r.recurrence_interval);
+    return k === "none" || r.recurrence_paused ? m.pay.once : (m.pay.rep as Record<string, string>)[k];
+  };
+  const shortDate = (d: string) => new Date(`${d}T12:00:00`).toLocaleDateString(locale, { day: "numeric", month: "numeric" });
+  const repeatChoices = ["none", "week", "month", "year"];
+  if (!repeatChoices.includes(form.repeat)) repeatChoices.splice(3, 0, form.repeat);
+
+  function Item({ r }: { r: PayRow }) {
+    const isOpen = openId === r.id;
+    const n = daysUntil(r.due_date);
+    const late = r.status !== "paid" && n < 0;
+    return (
+      <div className="row" style={{ display: "block" }}>
+        <div className="flex items-center gap-3">
+          <button type="button" className="flex min-w-0 flex-1 items-center gap-3 bg-transparent text-left" onClick={() => { setOpenId(isOpen ? null : r.id); setConfirmId(null); }}>
+            <IconBox d={iconFor("payments", { catKey: catKey(r.category_id), title: r.title })} />
+            <div className="min-w-0 flex-1">
+              <div className="truncate text-[16px] font-medium">{r.title}</div>
+              <div className={`mt-0.5 text-[13px] ${late ? "text-bad" : "text-mute"}`}>
+                {shortDate(r.due_date)} · {money(r.amount, r.currency)} · {repText(r)}
+                {late ? ` · ${fmt(m.pay.overdue, { n: -n })}` : ""}
+              </div>
+            </div>
+          </button>
+          {r.status === "paid" ? (
+            pill(r)
+          ) : (
+            <button type="button" role="switch" aria-checked={r.notifications_enabled} aria-label={m.g.notify} className={`sw${r.notifications_enabled ? " on" : ""}`} onClick={() => toggleNotify(r)} />
+          )}
+        </div>
+        {isOpen && (
+          <div className="mt-3 text-sm">
+            {catName(r.category_id) && <Info l={m.pay.fCategory} v={catName(r.category_id)!} />}
+            {r.payee && <Info l={m.pay.fPayee} v={r.payee} />}
+            {r.reference && <Info l={m.pay.fRef} v={r.reference} />}
+            {r.note && <p className="mt-1">{r.note}</p>}
+            {txFor(r.id).map((x) => (
+              <Info key={x.id} l={fmt(m.pay.paidOn, { d: formatDate(x.paid_on, locale) })} v={money(x.amount_paid, r.currency)} />
+            ))}
+            {r.status !== "paid" && (
+              <button type="button" className="pbtn" style={{ marginTop: 8 }} disabled={busy} onClick={() => markPaid(r)}>{m.pay.markPaid}</button>
+            )}
+            <div className="mt-2 flex flex-wrap gap-2">
+              {r.status === "paid" ? (
+                <button type="button" className="obtn" style={{ width: "auto", marginTop: 0 }} disabled={busy} onClick={() => unmark(r)}>{m.pay.unmark}</button>
+              ) : (
+                <button type="button" className="obtn" style={{ width: "auto", marginTop: 0 }} onClick={() => startEdit(r)}>{m.g.edit}</button>
+              )}
+              {repeatKey(r.recurrence_unit, r.recurrence_interval) !== "none" && !r.recurrence_paused && r.status !== "paid" && (
+                <button type="button" className="obtn" style={{ width: "auto", marginTop: 0 }} onClick={() => stopRepeat(r)}>{m.pay.stopRepeat}</button>
+              )}
+              {confirmId === r.id ? (
+                <button type="button" className="obtn text-bad" style={{ width: "auto", marginTop: 0 }} disabled={busy} onClick={() => onDelete(r)}>{m.g.deleteYes}</button>
+              ) : (
+                <button type="button" className="obtn text-bad" style={{ width: "auto", marginTop: 0 }} onClick={() => setConfirmId(r.id)}>{m.g.delete}</button>
+              )}
+            </div>
+            {confirmId === r.id && <div className="note">{m.g.deleteWarn}</div>}
+          </div>
+        )}
+      </div>
+    );
+  }
 
   return (
     <>
-      <div className="flex items-center justify-between gap-3">
-        <h1 className="h1">{m.pay.title}</h1>
-        <button
-          type="button"
-          className="pbtn"
-          style={{ width: "auto", marginTop: 0, padding: "10px 16px" }}
-          onClick={() => {
-            setForm(blank());
-            setEditId(null);
-            setMode(mode === "list" ? "add" : "list");
-            setError("");
-            setMsg("");
-          }}
-        >
-          {mode === "list" ? m.pay.add : m.g.back}
+      <h1 className="h1">{m.pay.title}</h1>
+      {mode === "list" ? (
+        <button type="button" className="pbtn" style={{ padding: "16px 12px", fontSize: 17 }} onClick={() => { setForm(blank()); setEditId(null); setMode("add"); setError(""); setMsg(""); setMore(false); }}>
+          {m.pay.addBig}
         </button>
-      </div>
+      ) : (
+        <button type="button" className="obtn" onClick={() => { setMode("list"); setError(""); }}>{m.g.back}</button>
+      )}
 
       {msg && <p className="okmsg" style={{ marginTop: 8 }}>{msg}</p>}
       {error && <p className="err" role="alert" style={{ marginTop: 8 }}>{error}</p>}
@@ -273,10 +335,10 @@ export function PaymentsView({ rows, txs, cats, userId, currency }: { rows: PayR
       {mode !== "list" && (
         <form className="card" onSubmit={onSave} noValidate>
           <div className="lbl" style={{ marginTop: 0 }}>{m.pay.fTitle} *</div>
-          <input className="fld" value={form.title} onChange={(e) => set("title", e.target.value)} />
+          <input className="fld" value={form.title} onChange={(e) => set("title", e.target.value)} autoFocus />
           <div className="lbl" style={{ marginTop: 0 }}>{m.pay.fAmount} *</div>
           <div className="flex gap-2">
-            <input className="fld" inputMode="decimal" value={form.amount} onChange={(e) => set("amount", e.target.value)} />
+            <input className="fld" inputMode="decimal" placeholder="0,00" value={form.amount} onChange={(e) => set("amount", e.target.value)} />
             <select className="fld" style={{ width: 96 }} value={form.currency} onChange={(e) => set("currency", e.target.value)} aria-label={m.g.currency}>
               {CURRENCIES.map((c) => <option key={c}>{c}</option>)}
             </select>
@@ -284,98 +346,62 @@ export function PaymentsView({ rows, txs, cats, userId, currency }: { rows: PayR
           <div className="lbl" style={{ marginTop: 0 }}>{m.pay.fDue} *</div>
           <input className="fld" type="date" value={form.due_date} onChange={(e) => set("due_date", e.target.value)} />
           <div className="lbl" style={{ marginTop: 0 }}>{m.pay.fRepeat}</div>
-          <select className="fld" value={form.repeat} onChange={(e) => set("repeat", e.target.value)}>
-            {Object.keys(REPEATS).map((k) => <option key={k} value={k}>{repeatLabel(k)}</option>)}
-          </select>
-          {form.repeat !== "none" && <div className="note" style={{ marginTop: -4, marginBottom: 10 }}>{m.pay.repeatNote}</div>}
-          <div className="lbl" style={{ marginTop: 0 }}>{m.pay.fCategory}</div>
-          <select className="fld" value={form.category_id} onChange={(e) => set("category_id", e.target.value)}>
-            <option value="">{m.pay.noCategory}</option>
-            {cats.map((c) => <option key={c.id} value={c.id}>{c.names[lang] ?? c.names.sk ?? c.key}</option>)}
-          </select>
-          <div className="lbl" style={{ marginTop: 0 }}>{m.pay.fPayee}</div>
-          <input className="fld" value={form.payee} onChange={(e) => set("payee", e.target.value)} />
-          <div className="lbl" style={{ marginTop: 0 }}>{m.pay.fRef}</div>
-          <input className="fld" value={form.reference} onChange={(e) => set("reference", e.target.value)} />
-          <div className="lbl" style={{ marginTop: 0 }}>{m.g.note}</div>
-          <textarea className="fld" rows={2} value={form.note} onChange={(e) => set("note", e.target.value)} />
+          <div className="mb-2.5 grid grid-cols-2 gap-2">
+            {repeatChoices.map((k) => (
+              <button
+                key={k}
+                type="button"
+                onClick={() => set("repeat", k)}
+                className={`rounded-[10px] px-2 py-2.5 text-[14px] ${form.repeat === k ? "bg-ink font-semibold text-bg" : "bg-card"}`}
+                style={{ border: "1px solid var(--line)" }}
+              >
+                {repeatLabel(k)}
+              </button>
+            ))}
+          </div>
+          {form.repeat !== "none" && <div className="note" style={{ marginTop: 0, marginBottom: 10 }}>{m.pay.repeatNote}</div>}
           <div className="flex items-center justify-between py-2">
             <span className="text-sm">{m.g.notify}</span>
             <button type="button" className={`sw ${form.notifications_enabled ? "on" : ""}`} aria-pressed={form.notifications_enabled} onClick={() => set("notifications_enabled", !form.notifications_enabled)} />
           </div>
+          <button type="button" className="mb-2 text-sm text-mute underline" onClick={() => setMore(!more)}>{m.pay.more}</button>
+          {more && (
+            <>
+              <div className="lbl" style={{ marginTop: 0 }}>{m.pay.fCategory}</div>
+              <select className="fld" value={form.category_id} onChange={(e) => set("category_id", e.target.value)}>
+                <option value="">{m.pay.noCategory}</option>
+                {cats.map((c) => <option key={c.id} value={c.id}>{c.names[lang] ?? c.names.sk ?? c.key}</option>)}
+              </select>
+              <div className="lbl" style={{ marginTop: 0 }}>{m.pay.fPayee}</div>
+              <input className="fld" value={form.payee} onChange={(e) => set("payee", e.target.value)} />
+              <div className="lbl" style={{ marginTop: 0 }}>{m.pay.fRef}</div>
+              <input className="fld" value={form.reference} onChange={(e) => set("reference", e.target.value)} />
+              <div className="lbl" style={{ marginTop: 0 }}>{m.g.note}</div>
+              <textarea className="fld" rows={2} value={form.note} onChange={(e) => set("note", e.target.value)} />
+            </>
+          )}
           <button className="pbtn" type="submit" disabled={busy} style={{ marginTop: 12 }}>{busy ? "…" : t.common.save}</button>
         </form>
       )}
 
       {mode === "list" && (
         <>
-          {openRows.length > 0 && (
-            <SummaryCard
-              items={[
-                { l: m.pay.totalOpen, v: money(totalOpen, currency) },
-                { l: m.pay.overdueCount, v: String(overdue) },
-              ]}
-            />
-          )}
-          <div className="seg mt-3">
-            <button type="button" className={tab === "open" ? "on" : ""} onClick={() => setTab("open")}>{m.pay.tabOpen} ({openRows.length})</button>
-            <button type="button" className={tab === "paid" ? "on" : ""} onClick={() => setTab("paid")}>{m.pay.tabPaid} ({paidRows.length})</button>
+          <div className="card">
+            <h2 className="h2" style={{ marginBottom: 6 }}>{m.pay.listTitle}</h2>
+            <p className="mb-1 text-[13px] text-mute">{m.pay.listHint}</p>
+            {openRows.length === 0 && <p className="py-4 text-center text-sm text-mute">{m.pay.empty}</p>}
+            {openRows.map((r) => <Item key={r.id} r={r} />)}
+            {openRows.length > 0 && (
+              <div className="row text-sm">
+                <span className="flex-1 text-mute">{m.pay.totalOpen}</span>
+                <span className="font-semibold">{money(totalOpen, currency)}</span>
+              </div>
+            )}
           </div>
           <div className="card">
-            {list.length === 0 && <p className="py-4 text-center text-sm text-mute">{tab === "open" ? m.pay.empty : m.pay.noPaid}</p>}
-            {list.map((r) => {
-              const isOpen = openId === r.id;
-              const cat = catName(r.category_id);
-              const rk = repeatKey(r.recurrence_unit, r.recurrence_interval);
-              return (
-                <div key={r.id} className="row" style={{ display: "block" }}>
-                  <button type="button" className="flex w-full items-center gap-3 bg-transparent text-left" onClick={() => { setOpenId(isOpen ? null : r.id); setConfirmId(null); }}>
-                    <div className="min-w-0 flex-1">
-                      <div className="truncate text-[15px] font-medium">{r.title}</div>
-                      <div className="mt-0.5 truncate text-xs text-mute">
-                        {money(r.amount, r.currency)} · {formatDate(r.due_date, locale)}
-                        {rk !== "none" && !r.recurrence_paused ? ` · ${repeatLabel(rk)}` : ""}
-                      </div>
-                    </div>
-                    {pill(r)}
-                  </button>
-                  {isOpen && (
-                    <div className="mt-3 text-sm">
-                      {cat && <Info l={m.pay.fCategory} v={cat} />}
-                      {r.payee && <Info l={m.pay.fPayee} v={r.payee} />}
-                      {r.reference && <Info l={m.pay.fRef} v={r.reference} />}
-                      {r.note && <p className="mt-1">{r.note}</p>}
-                      {txFor(r.id).map((x) => (
-                        <Info key={x.id} l={fmt(m.pay.paidOn, { d: formatDate(x.paid_on, locale) })} v={money(x.amount_paid, r.currency)} />
-                      ))}
-                      <div className="flex items-center justify-between py-2">
-                        <span className="text-mute">{m.g.notify}</span>
-                        <button type="button" className={`sw ${r.notifications_enabled ? "on" : ""}`} aria-pressed={r.notifications_enabled} onClick={() => toggleNotify(r)} />
-                      </div>
-                      {r.status !== "paid" && (
-                        <button type="button" className="pbtn" disabled={busy} onClick={() => markPaid(r)}>{m.pay.markPaid}</button>
-                      )}
-                      <div className="mt-2 flex flex-wrap gap-2">
-                        {r.status === "paid" ? (
-                          <button type="button" className="obtn" style={{ width: "auto", marginTop: 0 }} disabled={busy} onClick={() => unmark(r)}>{m.pay.unmark}</button>
-                        ) : (
-                          <button type="button" className="obtn" style={{ width: "auto", marginTop: 0 }} onClick={() => startEdit(r)}>{m.g.edit}</button>
-                        )}
-                        {rk !== "none" && !r.recurrence_paused && r.status !== "paid" && (
-                          <button type="button" className="obtn" style={{ width: "auto", marginTop: 0 }} onClick={() => stopRepeat(r)}>{m.pay.stopRepeat}</button>
-                        )}
-                        {confirmId === r.id ? (
-                          <button type="button" className="obtn text-bad" style={{ width: "auto", marginTop: 0 }} disabled={busy} onClick={() => onDelete(r)}>{m.g.deleteYes}</button>
-                        ) : (
-                          <button type="button" className="obtn text-bad" style={{ width: "auto", marginTop: 0 }} onClick={() => setConfirmId(r.id)}>{m.g.delete}</button>
-                        )}
-                      </div>
-                      {confirmId === r.id && <div className="note">{m.g.deleteWarn}</div>}
-                    </div>
-                  )}
-                </div>
-              );
-            })}
+            <h2 className="h2">{m.pay.history}</h2>
+            {paidRows.length === 0 && <p className="py-2 text-sm text-mute">{m.pay.noPaid}</p>}
+            {paidRows.slice(0, 50).map((r) => <Item key={r.id} r={r} />)}
           </div>
         </>
       )}

@@ -1,13 +1,14 @@
 "use client";
 // Spoločný zoznam pre moduly (Predplatné, Poistenie, Vozidlá, Moje veci):
 // zoznam záznamov, rozbalenie detailu, pridanie, úprava, zmazanie a vypínač upozornení.
-import { useMemo, useState, type FormEvent, type ReactNode } from "react";
+import { useEffect, useMemo, useState, type FormEvent, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import { useI18n } from "@/i18n/provider";
 import { LOCALES, fmt } from "@/i18n/dictionaries";
 import { modDicts, type ModDict } from "@/i18n/modules";
 import { daysUntil, formatDate } from "@/lib/dates";
+import { IconBox, iconFor, type Kind } from "./kind";
 
 export type Row = Record<string, unknown> & { id: string };
 export type Opt = { v: string; l: string };
@@ -21,6 +22,7 @@ export type Field = {
 };
 
 export type ModuleConfig = {
+  kind?: Kind;
   table: string;
   title: string;
   addLabel: string;
@@ -97,6 +99,14 @@ export function RecordModule({
   const [q, setQ] = useState("");
 
   const set = (k: string, v: string | boolean) => setForm((f) => ({ ...f, [k]: v }));
+
+  useEffect(() => {
+    if (new URLSearchParams(window.location.search).get("add")) {
+      setMode("add");
+      window.history.replaceState(null, "", window.location.pathname);
+    }
+  }, []);
+
 
   function startAdd() {
     setForm(emptyForm(cfg, currency));
@@ -261,6 +271,7 @@ export function RecordModule({
               return (
                 <div key={r.id} className="row" style={{ display: "block" }}>
                   <button type="button" className="flex w-full items-center gap-3 bg-transparent text-left" onClick={() => { setOpenId(isOpen ? null : r.id); setConfirmId(null); }}>
+                    {cfg.kind && <IconBox d={iconFor(cfg.kind, { title: cfg.rowTitle(r) })} />}
                     <div className="min-w-0 flex-1">
                       <div className="truncate text-[15px] font-medium">{cfg.rowTitle(r)}</div>
                       <div className="mt-0.5 truncate text-xs text-mute">{cfg.rowSub(r)}</div>

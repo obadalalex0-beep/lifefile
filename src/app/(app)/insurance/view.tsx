@@ -18,6 +18,7 @@ export function InsuranceView({ rows, userId, currency }: { rows: Row[]; userId:
     return f === "month" ? p * 12 : f === "quarter" ? p * 4 : f === "half" ? p * 2 : p;
   };
   const cfg: ModuleConfig = {
+    kind: "insurance",
     table: "insurances",
     title: m.ins.title,
     addLabel: m.ins.add,

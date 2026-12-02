@@ -1,5 +1,5 @@
 "use client";
-import { useMemo, useRef, useState, type FormEvent } from "react";
+import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import { useI18n } from "@/i18n/provider";
@@ -56,6 +56,14 @@ export function DocumentsView({ userId, docs, cats }: { userId: string; docs: Do
   const [file, setFile] = useState<File | null>(null);
   const replaceRef = useRef<HTMLInputElement>(null);
   const replaceFor = useRef<DocRow | null>(null);
+
+
+  useEffect(() => {
+    if (new URLSearchParams(window.location.search).get("add")) {
+      setAdding(true);
+      window.history.replaceState(null, "", window.location.pathname);
+    }
+  }, []);
 
   const catName = (c: CatRow) => c.names[lang] ?? c.names.sk ?? c.key;
   const catById = (id: string | null) => cats.find((c) => c.id === id);

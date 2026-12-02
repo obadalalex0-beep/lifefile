@@ -3,6 +3,8 @@ import type { ReactNode } from "react";
 import { getI18n } from "@/i18n/server";
 import Link from "next/link";
 import { BottomNav } from "@/components/bottom-nav";
+import { HeaderControls } from "@/components/header-controls";
+import { Fab } from "@/components/fab";
 import { createClient } from "@/lib/supabase/server";
 
 export default async function AppLayout({ children }: { children: ReactNode }) {
@@ -21,9 +23,10 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
       <main className="wrap">
         <div className="sticky top-0 z-10 flex items-center justify-between bg-bg py-2.5">
           <Link href="/" className="text-[15px] font-bold tracking-[2px]">LIFEFILE</Link>
+          <div className="flex items-center gap-2">
           {showBell && (
-            <Link href="/notifications" aria-label={`Notifications${unread ? ` (${unread})` : ""}`} className="relative p-1">
-              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.7} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <Link href="/notifications" aria-label={`Notifications${unread ? ` (${unread})` : ""}`} className="relative flex h-10 w-10 items-center justify-center rounded-xl bg-card" style={{ border: "1px solid var(--line)" }}>
+              <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.7} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                 <path d="M6 9a6 6 0 1112 0c0 5 2 6.5 2 6.5H4S6 14 6 9zM10 19a2 2 0 004 0" />
               </svg>
               {unread > 0 && (
@@ -33,9 +36,12 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
               )}
             </Link>
           )}
+          <HeaderControls userId={user.id} />
+          </div>
         </div>
         {children}
       </main>
+      <Fab />
       <BottomNav />
     </>
   );

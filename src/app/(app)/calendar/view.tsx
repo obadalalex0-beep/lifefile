@@ -40,21 +40,27 @@ export function CalendarView({ month, events }: { month: string; events: CalEven
 
   const dayEvents = byDay.get(sel) ?? [];
 
+  const chipStyle = (e: CalEvent) => ({
+    background: `var(--k-${e.kind}-bg)`,
+    borderColor: `var(--k-${e.kind})`,
+    color: "var(--text)",
+    opacity: e.state === "projected" ? 0.6 : 1,
+    textDecoration: e.state === "paid" ? "line-through" : undefined,
+  });
+
   return (
     <>
-      <div className="flex items-center justify-between gap-2">
-        <h1 className="h1 capitalize">{title}</h1>
-        <div className="flex gap-1.5">
-          <Link href={`/calendar?m=${prev}`} className="obtn" style={{ width: 40, marginTop: 0, padding: "8px 0" }} aria-label="‹">‹</Link>
-          {!today.startsWith(month) && (
-            <Link href="/calendar" className="obtn" style={{ width: "auto", marginTop: 0, padding: "8px 12px" }}>{m.cal.today}</Link>
-          )}
-          <Link href={`/calendar?m=${next}`} className="obtn" style={{ width: 40, marginTop: 0, padding: "8px 0" }} aria-label="›">›</Link>
+      <h1 className="h1">{m.cal.title}</h1>
+      <div className="card" style={{ padding: 12 }}>
+        <div className="mb-2 flex items-center justify-between">
+          <Link href={`/calendar?m=${prev}`} className="flex h-10 w-11 items-center justify-center rounded-xl text-lg" style={{ border: "1px solid var(--line)" }} aria-label="‹">‹</Link>
+          <div className="text-center">
+            <div className="text-[17px] font-bold">{title}</div>
+            {!today.startsWith(month) && <Link href="/calendar" className="text-xs text-mute underline">{m.cal.today}</Link>}
+          </div>
+          <Link href={`/calendar?m=${next}`} className="flex h-10 w-11 items-center justify-center rounded-xl text-lg" style={{ border: "1px solid var(--line)" }} aria-label="›">›</Link>
         </div>
-      </div>
-
-      <div className="card" style={{ padding: 8 }}>
-        <div className="grid grid-cols-7 gap-px text-center text-[11px] uppercase tracking-wide text-mute">
+        <div className="grid grid-cols-7 gap-1 text-center text-[12px] text-mute">
           {m.cal.days.map((d) => <div key={d} className="py-1.5">{d}</div>)}
         </div>
         <div className="grid grid-cols-7 gap-1">
@@ -69,17 +75,25 @@ export function CalendarView({ month, events }: { month: string; events: CalEven
                 type="button"
                 onClick={() => setSel(d)}
                 aria-pressed={isSel}
-                className={`flex min-h-[64px] flex-col items-stretch rounded-lg p-1 text-left md:min-h-[84px] ${isSel ? "bg-ink text-bg" : "bg-transparent"}`}
-                style={{ border: `1px solid ${isToday && !isSel ? "var(--ink)" : "var(--line)"}` }}
+                className="flex min-h-[76px] min-w-0 flex-col items-stretch rounded-[10px] bg-transparent p-1 text-left md:min-h-[92px]"
+                style={{ border: isSel ? "2px solid var(--ink)" : "1px solid var(--line)", padding: isSel ? 3 : 4 }}
               >
-                <span className={`text-[12px] ${isToday ? "font-bold" : ""}`}>{Number(d.slice(8))}</span>
+                <span className={`text-[13px] ${isToday ? "font-bold underline underline-offset-2" : "font-semibold"}`}>{Number(d.slice(8))}</span>
                 {es.slice(0, 2).map((e, j) => (
-                  <span key={j} className={`truncate text-[9.5px] leading-[1.25] md:text-[11px] ${isSel ? "" : tone(e)}`}>{e.title}</span>
+                  <span key={j} className="chip" style={chipStyle(e)}>{e.title}</span>
                 ))}
-                {es.length > 2 && <span className={`text-[9.5px] ${isSel ? "" : "text-mute"}`}>{fmt(m.cal.more, { n: es.length - 2 })}</span>}
+                {es.length > 2 && <span className="mt-0.5 text-[10px] text-mute">{fmt(m.cal.more, { n: es.length - 2 })}</span>}
               </button>
             );
           })}
+        </div>
+        <div className="mt-3 flex flex-wrap gap-x-3 gap-y-1.5 text-[11.5px] text-mute">
+          {(["payments", "subscriptions", "insurance", "vehicles", "things", "documents"] as const).map((k) => (
+            <span key={k} className="flex items-center gap-1.5">
+              <span className="h-2.5 w-2.5 rounded-sm" style={{ background: `var(--k-${k})` }} />
+              {(m.m as Record<string, string>)[k]}
+            </span>
+          ))}
         </div>
       </div>
 
@@ -88,6 +102,7 @@ export function CalendarView({ month, events }: { month: string; events: CalEven
         {dayEvents.length === 0 && <p className="py-2 text-sm text-mute">{events.length === 0 ? m.cal.monthEmpty : m.cal.empty}</p>}
         {dayEvents.map((e, i) => (
           <Link key={i} href={e.href} className="row">
+            <span className="h-9 w-1 flex-none rounded-full" style={{ background: `var(--k-${e.kind})` }} />
             <div className="min-w-0 flex-1">
               <div className="truncate text-[15px] font-medium">{e.title}</div>
               <div className="text-xs text-mute">

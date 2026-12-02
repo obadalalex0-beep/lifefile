@@ -11,6 +11,7 @@ export function SubscriptionsView({ rows, userId, currency }: { rows: Row[]; use
     { v: "week", l: m.every.week },
   ];
   const cfg: ModuleConfig = {
+    kind: "subscriptions",
     table: "subscriptions",
     title: m.sub.title,
     addLabel: m.sub.add,
