@@ -1,0 +1,21 @@
+{
+  "name": "lifefile-mobile",
+  "private": true,
+  "version": "1.0.0",
+  "scripts": {
+    "sync": "cap sync",
+    "assets": "capacitor-assets generate --iconBackgroundColor '#24241f' --iconBackgroundColorDark '#24241f' --splashBackgroundColor '#faf8f4' --splashBackgroundColorDark '#151512'"
+  },
+  "dependencies": {
+    "@capacitor/android": "^7.6.11",
+    "@capacitor/app": "^7.1.2",
+    "@capacitor/core": "^7.6.11",
+    "@capacitor/ios": "^7.6.11",
+    "@capacitor/splash-screen": "^7.0.5",
+    "@capacitor/status-bar": "^7.0.6"
+  },
+  "devDependencies": {
+    "@capacitor/assets": "^3.0.5",
+    "@capacitor/cli": "^7.6.11"
+  }
+}

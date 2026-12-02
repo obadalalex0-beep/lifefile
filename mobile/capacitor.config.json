@@ -1,0 +1,16 @@
+{
+  "appId": "sk.lifefile.app",
+  "appName": "LIFEFILE",
+  "webDir": "www",
+  "server": {
+    "url": "https://lifefile-app.vercel.app",
+    "cleartext": false,
+    "allowNavigation": ["lifefile-app.vercel.app", "wlrkmttyyakajravvotw.supabase.co", "accounts.google.com"]
+  },
+  "android": { "allowMixedContent": false },
+  "ios": { "contentInset": "always", "limitsNavigationsToAppBoundDomains": false },
+  "plugins": {
+    "SplashScreen": { "launchShowDuration": 800, "backgroundColor": "#faf8f4", "showSpinner": false },
+    "StatusBar": { "style": "DEFAULT", "backgroundColor": "#faf8f4" }
+  }
+}
