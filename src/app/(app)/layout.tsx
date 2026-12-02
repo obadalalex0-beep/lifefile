@@ -8,19 +8,11 @@ import { Fab } from "@/components/fab";
 import { InvitePickup } from "@/components/invite-pickup";
 import { LockGate } from "@/components/lock-gate";
 import { NativeBridge } from "@/components/native-bridge";
-import { createClient } from "@/lib/supabase/server";
 
 export default async function AppLayout({ children }: { children: ReactNode }) {
-  const { user, profile } = await getI18n();
+  const { user, profile, showBell, unread } = await getI18n();
   if (!user) redirect("/login");
   if (!profile?.onboarding_done) redirect("/onboarding");
-  const supabase = await createClient();
-  const [{ count }, { data: st }] = await Promise.all([
-    supabase.from("notifications").select("id", { count: "exact", head: true }).is("read_at", null),
-    supabase.from("user_settings").select("in_app_enabled, notifications_enabled").eq("user_id", user.id).maybeSingle(),
-  ]);
-  const showBell = st?.in_app_enabled !== false && st?.notifications_enabled !== false;
-  const unread = showBell ? count ?? 0 : 0;
   return (
     <LockGate>
       <main className="wrap">

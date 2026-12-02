@@ -15,12 +15,18 @@ export const getI18n = cache(async () => {
   let lang: Lang = isLang(cookieLang) ? cookieLang : "sk";
   let theme: Theme = "auto";
   let profile: { display_name: string | null; onboarding_done: boolean; currency: string; country: string | null } | null = null;
+  let showBell = true;
+  let unread = 0;
 
   if (user) {
-    const [p, s] = await Promise.all([
+    // Všetko naraz (jedna cesta do databázy namiesto viacerých za sebou)
+    const [p, s, n] = await Promise.all([
       supabase.from("user_profiles").select("display_name, language, onboarding_done, currency, country").eq("id", user.id).maybeSingle(),
-      supabase.from("user_settings").select("theme").eq("user_id", user.id).maybeSingle(),
+      supabase.from("user_settings").select("theme, in_app_enabled, notifications_enabled").eq("user_id", user.id).maybeSingle(),
+      supabase.from("notifications").select("id", { count: "exact", head: true }).is("read_at", null),
     ]);
+    showBell = s.data?.in_app_enabled !== false && s.data?.notifications_enabled !== false;
+    unread = showBell ? n.count ?? 0 : 0;
     if (p.data) {
       if (isLang(p.data.language)) lang = p.data.language;
       profile = {
@@ -33,5 +39,5 @@ export const getI18n = cache(async () => {
     if (s.data?.theme === "light" || s.data?.theme === "dark" || s.data?.theme === "auto") theme = s.data.theme;
   }
 
-  return { lang, dict: dicts[lang], theme, user, profile };
+  return { lang, dict: dicts[lang], theme, user, profile, showBell, unread };
 });

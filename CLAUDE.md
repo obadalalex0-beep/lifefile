@@ -3,6 +3,7 @@
 Aplikácia: Next.js 15 (App Router) + Supabase (projekt `wlrkmttyyakajravvotw`) + Vercel
 (tím `sameagency`, projekt `lifefile-app`, ID `prj_bN1CCzgoCz8GVUpuApczlE4AIHoP`).
 Ostrá adresa: https://lifefile-app.vercel.app
+Server beží vo Frankfurte (`vercel.json` → `fra1`) vedľa databázy – nemeniť (inak sa aplikácia spomalí).
 
 ## Spolupráca s používateľom
 - Komunikuj po slovensky, jednoducho, bez technického žargónu.
