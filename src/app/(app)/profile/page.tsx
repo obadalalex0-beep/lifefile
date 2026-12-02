@@ -1,8 +1,12 @@
 import { createClient } from "@/lib/supabase/server";
 import { getI18n } from "@/i18n/server";
-import { ProfileSettings } from "./profile-settings";
+import { ProfileSettings, type Section } from "./profile-settings";
 
-export default async function ProfilePage() {
+const SECTIONS = ["look", "notif", "security", "data", "account"];
+
+export default async function ProfilePage({ searchParams }: { searchParams: Promise<{ s?: string }> }) {
+  const sp = await searchParams;
+  const section = (SECTIONS.includes(sp.s ?? "") ? sp.s : null) as Section | null;
   const { user, theme } = await getI18n();
   const supabase = await createClient();
   const { data } = await supabase
@@ -12,6 +16,7 @@ export default async function ProfilePage() {
     .maybeSingle();
   return (
     <ProfileSettings
+      section={section}
       userId={user!.id}
       email={user!.email ?? ""}
       theme={theme}

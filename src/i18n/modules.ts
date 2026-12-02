@@ -414,6 +414,15 @@ const sk = {
     deleteErr: "Účet sa nepodarilo zmazať. Skús to znova.",
     deleteMfa: "Najprv sa prihlás s kódom 2FA.",
   },
+  pf: {
+    look: "Vzhľad a jazyk", lookD: "Svetlý alebo tmavý režim, jazyk",
+    notif: "Upozornenia", notifD: "Kam, kedy vopred a mesačný výpis",
+    security: "Bezpečnosť", securityD: "2FA, zámok aplikácie, prihlásenia",
+    family: "Rodina a zdieľanie", familyD: "Pozvi partnera, zdieľaj položky",
+    data: "Moje údaje", dataD: "Excel, prehľad na tlač, záloha",
+    account: "Účet a právne", accountD: "Podmienky, súkromie, zmazanie účtu",
+    back: "Profil",
+  },
   home: {
     upcoming: "Blíži sa",
     search: "Hľadať platbu, auto, poistenie, vec…",
@@ -836,6 +845,15 @@ const en: ModDict = {
     deleteErr: "The account could not be deleted. Try again.",
     deleteMfa: "Sign in with your 2FA code first.",
   },
+  pf: {
+    look: "Appearance and language", lookD: "Light or dark mode, language",
+    notif: "Notifications", notifD: "Where, how early and monthly statement",
+    security: "Security", securityD: "2FA, app lock, sign-ins",
+    family: "Family and sharing", familyD: "Invite your partner, share items",
+    data: "My data", dataD: "Excel, printable overview, backup",
+    account: "Account and legal", accountD: "Terms, privacy, delete account",
+    back: "Profile",
+  },
   home: {
     upcoming: "Coming up",
     search: "Search payments, cars, insurance, things…",
@@ -1255,6 +1273,15 @@ const cs: ModDict = {
     deleting: "Mažu…",
     deleteErr: "Účet se nepodařilo smazat. Zkus to znovu.",
     deleteMfa: "Nejdřív se přihlas s kódem 2FA.",
+  },
+  pf: {
+    look: "Vzhled a jazyk", lookD: "Světlý nebo tmavý režim, jazyk",
+    notif: "Upozornění", notifD: "Kam, kdy předem a měsíční výpis",
+    security: "Bezpečnost", securityD: "2FA, zámek aplikace, přihlášení",
+    family: "Rodina a sdílení", familyD: "Pozvi partnera, sdílej položky",
+    data: "Moje údaje", dataD: "Excel, přehled k tisku, záloha",
+    account: "Účet a právní", accountD: "Podmínky, soukromí, smazání účtu",
+    back: "Profil",
   },
   home: {
     upcoming: "Blíží se",
