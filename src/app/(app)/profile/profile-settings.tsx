@@ -8,6 +8,7 @@ import { useI18n, setLangCookie } from "@/i18n/provider";
 import { LANGS, LANG_NAMES, type Lang } from "@/i18n/dictionaries";
 import { NotifyChannels, type Channels } from "@/components/notify-channels";
 import { NotifyOffsets, type Offsets } from "@/components/notify-offsets";
+import { DataExport } from "@/components/data-export";
 
 type Theme = "light" | "dark" | "auto";
 
@@ -96,6 +97,7 @@ export function ProfileSettings({ userId, email, theme, notifications, channels,
 
       <NotifyChannels userId={userId} email={email} initial={channels} disabled={!notif} />
       <NotifyOffsets userId={userId} initial={offsets} disabled={!notif} />
+      <DataExport />
 
       <button className="obtn" style={{ marginTop: 16 }} onClick={logout}>{t.profile.logout}</button>
     </>
