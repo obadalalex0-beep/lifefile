@@ -21,7 +21,7 @@ const SERVICES: [string, string, "month" | "year", string][] = [
   ["PlayStation Plus", "71.99", "year", "https://www.playstation.com/acct/management"],
 ];
 
-export function SubscriptionsView({ rows, userId, currency }: { rows: Row[]; userId: string; currency: string }) {
+export function SubscriptionsView({ rows, userId, currency, familyId }: { rows: Row[]; userId: string; currency: string; familyId: string | null }) {
   const m = useMod();
   const money = useMoney();
   const billing = [
@@ -74,5 +74,5 @@ export function SubscriptionsView({ rows, userId, currency }: { rows: Row[]; use
       );
     },
   };
-  return <RecordModule cfg={cfg} rows={rows} userId={userId} currency={currency} />;
+  return <RecordModule cfg={cfg} rows={rows} userId={userId} currency={currency} familyId={familyId} />;
 }

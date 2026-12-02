@@ -78,11 +78,13 @@ export function RecordModule({
   rows,
   userId,
   currency,
+  familyId = null,
 }: {
   cfg: ModuleConfig;
   rows: Row[];
   userId: string;
   currency: string;
+  familyId?: string | null;
 }) {
   const { lang, t } = useI18n();
   const m = useMod();
@@ -126,6 +128,7 @@ export function RecordModule({
       if (fd.currencyKey) f[fd.currencyKey] = String(r[fd.currencyKey] ?? currency).trim();
     }
     f.notifications_enabled = r.notifications_enabled !== false;
+    f.__share = r.visibility === "family";
     setForm(f);
     setEditId(r.id);
     setMode("edit");
@@ -144,6 +147,10 @@ export function RecordModule({
       if (fd.currencyKey) p[fd.currencyKey] = form[fd.currencyKey] || currency;
     }
     if (cfg.hasNotify) p.notifications_enabled = form.notifications_enabled !== false;
+    if (familyId) {
+      p.visibility = form.__share === true ? "family" : "private";
+      p.family_group_id = form.__share === true ? familyId : null;
+    }
     return p;
   }
 
@@ -273,6 +280,15 @@ export function RecordModule({
               <button type="button" className={`sw ${form.notifications_enabled !== false ? "on" : ""}`} aria-pressed={form.notifications_enabled !== false} onClick={() => set("notifications_enabled", form.notifications_enabled === false)} />
             </div>
           )}
+          {familyId && (
+            <div className="flex items-center justify-between gap-3 py-2">
+              <div>
+                <div className="text-sm">{m.fam.shareSwitch}</div>
+                <div className="text-xs text-mute">{m.fam.shareSwitchDesc}</div>
+              </div>
+              <button type="button" className={`sw ${form.__share === true ? "on" : ""}`} aria-pressed={form.__share === true} onClick={() => set("__share", form.__share !== true)} />
+            </div>
+          )}
           <button className="pbtn" type="submit" disabled={busy} style={{ marginTop: 12 }}>
             {busy ? "…" : t.common.save}
           </button>
@@ -296,7 +312,10 @@ export function RecordModule({
                     {cfg.kind && <IconBox d={iconFor(cfg.kind, { title: cfg.rowTitle(r) })} />}
                     <div className="min-w-0 flex-1">
                       <div className="truncate text-[15px] font-medium">{cfg.rowTitle(r)}</div>
-                      <div className="mt-0.5 truncate text-xs text-mute">{cfg.rowSub(r)}</div>
+                      <div className="mt-0.5 truncate text-xs text-mute">
+                        {r.visibility === "family" && <span className="mr-1 rounded px-1 py-px font-semibold" style={{ background: "var(--soft)" }}>{m.fam.shared}</span>}
+                        {cfg.rowSub(r)}
+                      </div>
                     </div>
                     {pill && <DuePill {...pill} />}
                   </button>
@@ -316,13 +335,14 @@ export function RecordModule({
                           </div>
                         );
                       })}
-                      {cfg.hasNotify && (
+                      {cfg.hasNotify && r.owner_id === userId && (
                         <div className="flex items-center justify-between py-2">
                           <span className="text-mute">{m.g.notify}</span>
                           <button type="button" className={`sw ${r.notifications_enabled !== false ? "on" : ""}`} aria-pressed={r.notifications_enabled !== false} onClick={() => toggleNotify(r)} />
                         </div>
                       )}
                       {cfg.detail?.(r)}
+                      {r.owner_id === userId && (
                       <div className="mt-3 flex flex-wrap gap-2">
                         <button type="button" className="obtn" style={{ width: "auto", marginTop: 0 }} onClick={() => startEdit(r)}>{m.g.edit}</button>
                         {confirmId === r.id ? (
@@ -331,6 +351,7 @@ export function RecordModule({
                           <button type="button" className="obtn text-bad" style={{ width: "auto", marginTop: 0 }} onClick={() => setConfirmId(r.id)}>{m.g.delete}</button>
                         )}
                       </div>
+                      )}
                       {confirmId === r.id && <div className="note">{m.g.deleteWarn}</div>}
                     </div>
                   )}

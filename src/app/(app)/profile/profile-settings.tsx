@@ -1,5 +1,7 @@
 "use client";
+import Link from "next/link";
 import { useState } from "react";
+import { useMod } from "@/components/record-module";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import { useI18n, setLangCookie } from "@/i18n/provider";
@@ -11,6 +13,7 @@ type Theme = "light" | "dark" | "auto";
 
 export function ProfileSettings({ userId, email, theme, notifications, channels, offsets }: { userId: string; email: string; theme: Theme; notifications: boolean; channels: Channels; offsets: Offsets }) {
   const { t, lang } = useI18n();
+  const md = useMod();
   const router = useRouter();
   const [themeState, setTheme] = useState<Theme>(theme);
   const [notif, setNotif] = useState(notifications);
@@ -82,6 +85,14 @@ export function ProfileSettings({ userId, email, theme, notifications, channels,
           <button type="button" role="switch" aria-checked={notif} aria-label={t.profile.notifications} className={`sw${notif ? " on" : ""}`} onClick={saveNotif} />
         </div>
       </div>
+
+      <Link href="/family" className="card flex items-center gap-3">
+        <div className="flex-1">
+          <div className="text-[15px] font-medium">{md.fam.open}</div>
+          <div className="mt-0.5 text-xs text-mute">{md.fam.shareSwitchDesc}</div>
+        </div>
+        <span className="text-xl text-mute">›</span>
+      </Link>
 
       <NotifyChannels userId={userId} email={email} initial={channels} disabled={!notif} />
       <NotifyOffsets userId={userId} initial={offsets} disabled={!notif} />

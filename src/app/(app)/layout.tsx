@@ -5,6 +5,7 @@ import Link from "next/link";
 import { BottomNav } from "@/components/bottom-nav";
 import { HeaderControls } from "@/components/header-controls";
 import { Fab } from "@/components/fab";
+import { InvitePickup } from "@/components/invite-pickup";
 import { createClient } from "@/lib/supabase/server";
 
 export default async function AppLayout({ children }: { children: ReactNode }) {
@@ -41,6 +42,7 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
         </div>
         {children}
       </main>
+      <InvitePickup />
       <Fab />
       <BottomNav />
     </>

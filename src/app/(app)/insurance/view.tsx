@@ -2,7 +2,7 @@
 import { RecordModule, SummaryCard, useMod, useMoney, type ModuleConfig, type Row } from "@/components/record-module";
 import { perMonth } from "@/lib/recurrence";
 
-export function InsuranceView({ rows, userId, currency }: { rows: Row[]; userId: string; currency: string }) {
+export function InsuranceView({ rows, userId, currency, familyId }: { rows: Row[]; userId: string; currency: string; familyId: string | null }) {
   const m = useMod();
   const money = useMoney();
   const types = Object.entries(m.ins.types).map(([v, l]) => ({ v, l }));
@@ -57,5 +57,5 @@ export function InsuranceView({ rows, userId, currency }: { rows: Row[]; userId:
       );
     },
   };
-  return <RecordModule cfg={cfg} rows={rows} userId={userId} currency={currency} />;
+  return <RecordModule cfg={cfg} rows={rows} userId={userId} currency={currency} familyId={familyId} />;
 }

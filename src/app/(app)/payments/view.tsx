@@ -28,6 +28,9 @@ export type PayRow = {
   reference: string | null;
   note: string | null;
   notifications_enabled: boolean;
+  owner_id: string;
+  visibility: string;
+  family_group_id: string | null;
 };
 export type TxRow = { id: string; payment_id: string; amount_paid: number; paid_on: string };
 export type Cat = { id: string; key: string; names: Record<string, string> };
@@ -58,9 +61,10 @@ type Form = {
   reference: string;
   note: string;
   notifications_enabled: boolean;
+  share: boolean;
 };
 
-export function PaymentsView({ rows, txs, cats, userId, currency }: { rows: PayRow[]; txs: TxRow[]; cats: Cat[]; userId: string; currency: string }) {
+export function PaymentsView({ rows, txs, cats, userId, currency, familyId }: { rows: PayRow[]; txs: TxRow[]; cats: Cat[]; userId: string; currency: string; familyId: string | null }) {
   const { lang, t } = useI18n();
   const m = useMod();
   const money = useMoney();
@@ -68,7 +72,7 @@ export function PaymentsView({ rows, txs, cats, userId, currency }: { rows: PayR
   const supabase = useMemo(() => createClient(), []);
   const locale = LOCALES[lang];
 
-  const blank = (): Form => ({ title: "", category_id: "", payee: "", amount: "", currency, due_date: todayStr(), repeat: "month", reference: "", note: "", notifications_enabled: true });
+  const blank = (): Form => ({ title: "", category_id: "", payee: "", amount: "", currency, due_date: todayStr(), repeat: "month", reference: "", note: "", notifications_enabled: true, share: false });
   const [mode, setMode] = useState<"list" | "add" | "edit">("list");
   const [editId, setEditId] = useState<string | null>(null);
   const [form, setForm] = useState<Form>(blank);
@@ -115,6 +119,7 @@ export function PaymentsView({ rows, txs, cats, userId, currency }: { rows: PayR
       reference: r.reference ?? "",
       note: r.note ?? "",
       notifications_enabled: r.notifications_enabled,
+      share: r.visibility === "family",
     });
     setEditId(r.id);
     setMode("edit");
@@ -141,6 +146,7 @@ export function PaymentsView({ rows, txs, cats, userId, currency }: { rows: PayR
       reference: form.reference.trim() || null,
       note: form.note.trim() || null,
       notifications_enabled: form.notifications_enabled,
+      ...(familyId ? { visibility: form.share ? "family" : "private", family_group_id: form.share ? familyId : null } : {}),
     };
     let res;
     if (mode === "edit" && editId) {
@@ -198,6 +204,8 @@ export function PaymentsView({ rows, txs, cats, userId, currency }: { rows: PayR
           reference: r.reference,
           note: r.note,
           notifications_enabled: r.notifications_enabled,
+          visibility: r.visibility,
+          family_group_id: r.family_group_id,
           status: "unpaid",
         });
         if (!e2) created = nd;
@@ -265,21 +273,25 @@ export function PaymentsView({ rows, txs, cats, userId, currency }: { rows: PayR
     const isOpen = openId === r.id;
     const n = daysUntil(r.due_date);
     const late = r.status !== "paid" && n < 0;
+    const mine = r.owner_id === userId;
     return (
       <div className="row" style={{ display: "block" }}>
         <div className="flex items-center gap-3">
           <button type="button" className="flex min-w-0 flex-1 items-center gap-3 bg-transparent text-left" onClick={() => { setOpenId(isOpen ? null : r.id); setConfirmId(null); }}>
             <IconBox d={iconFor("payments", { catKey: catKey(r.category_id), title: r.title })} />
             <div className="min-w-0 flex-1">
-              <div className="truncate text-[16px] font-medium">{r.title}</div>
+              <div className="truncate text-[16px] font-medium">
+                {r.visibility === "family" && <span className="mr-1.5 rounded px-1 py-px align-middle text-[11px] font-semibold" style={{ background: "var(--soft)" }}>{m.fam.shared}</span>}
+                {r.title}
+              </div>
               <div className={`mt-0.5 text-[13px] ${late ? "text-bad" : "text-mute"}`}>
                 {shortDate(r.due_date)} · {money(r.amount, r.currency)} · {repText(r)}
                 {late ? ` · ${fmt(m.pay.overdue, { n: -n })}` : ""}
               </div>
             </div>
           </button>
-          {r.status === "paid" ? (
-            pill(r)
+          {r.status === "paid" || !mine ? (
+            r.status === "paid" ? pill(r) : null
           ) : (
             <button type="button" role="switch" aria-checked={r.notifications_enabled} aria-label={m.g.notify} className={`sw${r.notifications_enabled ? " on" : ""}`} onClick={() => toggleNotify(r)} />
           )}
@@ -293,9 +305,10 @@ export function PaymentsView({ rows, txs, cats, userId, currency }: { rows: PayR
             {txFor(r.id).map((x) => (
               <Info key={x.id} l={fmt(m.pay.paidOn, { d: formatDate(x.paid_on, locale) })} v={money(x.amount_paid, r.currency)} />
             ))}
-            {r.status !== "paid" && (
+            {mine && r.status !== "paid" && (
               <button type="button" className="pbtn" style={{ marginTop: 8 }} disabled={busy} onClick={() => markPaid(r)}>{m.pay.markPaid}</button>
             )}
+            {mine && (
             <div className="mt-2 flex flex-wrap gap-2">
               {r.status === "paid" ? (
                 <button type="button" className="obtn" style={{ width: "auto", marginTop: 0 }} disabled={busy} onClick={() => unmark(r)}>{m.pay.unmark}</button>
@@ -311,6 +324,7 @@ export function PaymentsView({ rows, txs, cats, userId, currency }: { rows: PayR
                 <button type="button" className="obtn text-bad" style={{ width: "auto", marginTop: 0 }} onClick={() => setConfirmId(r.id)}>{m.g.delete}</button>
               )}
             </div>
+            )}
             {confirmId === r.id && <div className="note">{m.g.deleteWarn}</div>}
           </div>
         )}
@@ -364,6 +378,15 @@ export function PaymentsView({ rows, txs, cats, userId, currency }: { rows: PayR
             <span className="text-sm">{m.g.notify}</span>
             <button type="button" className={`sw ${form.notifications_enabled ? "on" : ""}`} aria-pressed={form.notifications_enabled} onClick={() => set("notifications_enabled", !form.notifications_enabled)} />
           </div>
+          {familyId && (
+            <div className="flex items-center justify-between gap-3 py-2">
+              <div>
+                <div className="text-sm">{m.fam.shareSwitch}</div>
+                <div className="text-xs text-mute">{m.fam.shareSwitchDesc}</div>
+              </div>
+              <button type="button" className={`sw ${form.share ? "on" : ""}`} aria-pressed={form.share} onClick={() => set("share", !form.share)} />
+            </div>
+          )}
           <button type="button" className="mb-2 text-sm text-mute underline" onClick={() => setMore(!more)}>{m.pay.more}</button>
           {more && (
             <>

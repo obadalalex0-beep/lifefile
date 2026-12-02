@@ -18,7 +18,8 @@ export type TaskRow = {
   notifications_enabled: boolean;
 };
 
-function Tasks({ vehicleId, tasks, userId }: { vehicleId: string; tasks: TaskRow[]; userId: string }) {
+function Tasks({ vehicle, tasks, userId }: { vehicle: Row; tasks: TaskRow[]; userId: string }) {
+  const vehicleId = vehicle.id;
   const m = useMod();
   const { lang, t } = useI18n();
   const router = useRouter();
@@ -37,7 +38,7 @@ function Tasks({ vehicleId, tasks, userId }: { vehicleId: string; tasks: TaskRow
     e.preventDefault();
     if (!due) return setErr(m.g.required);
     setBusy(true);
-    const { error } = await supabase.from("vehicle_maintenance").insert({ vehicle_id: vehicleId, owner_id: userId, kind, due_date: due, title: title.trim() || null });
+    const { error } = await supabase.from("vehicle_maintenance").insert({ vehicle_id: vehicleId, owner_id: userId, kind, due_date: due, title: title.trim() || null, visibility: vehicle.visibility ?? "private", family_group_id: vehicle.family_group_id ?? null });
     setBusy(false);
     if (error) return setErr(error.message);
     setAdding(false);
@@ -97,7 +98,7 @@ function Tasks({ vehicleId, tasks, userId }: { vehicleId: string; tasks: TaskRow
   );
 }
 
-export function VehiclesView({ rows, tasks, userId, currency }: { rows: Row[]; tasks: TaskRow[]; userId: string; currency: string }) {
+export function VehiclesView({ rows, tasks, userId, currency, familyId }: { rows: Row[]; tasks: TaskRow[]; userId: string; currency: string; familyId: string | null }) {
   const m = useMod();
   const kinds = m.veh.kind as Record<string, string>;
   const fuel = Object.entries(m.veh.fuel).map(([v, l]) => ({ v, l }));
@@ -126,7 +127,7 @@ export function VehiclesView({ rows, tasks, userId, currency }: { rows: Row[]; t
       return [r.plate, n ? kinds[n.kind] : ""].filter(Boolean).join(" · ");
     },
     pill: (r) => ({ date: nextTask(r.id)?.due_date ?? null }),
-    detail: (r) => <Tasks vehicleId={r.id} tasks={tasks.filter((x) => x.vehicle_id === r.id)} userId={userId} />,
+    detail: (r) => <Tasks vehicle={r} tasks={tasks.filter((x) => x.vehicle_id === r.id)} userId={userId} />,
   };
-  return <RecordModule cfg={cfg} rows={rows} userId={userId} currency={currency} />;
+  return <RecordModule cfg={cfg} rows={rows} userId={userId} currency={currency} familyId={familyId} />;
 }

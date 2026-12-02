@@ -1,7 +1,7 @@
 "use client";
 import { RecordModule, SummaryCard, useMod, useMoney, type ModuleConfig, type Row } from "@/components/record-module";
 
-export function ThingsView({ rows, userId, currency }: { rows: Row[]; userId: string; currency: string }) {
+export function ThingsView({ rows, userId, currency, familyId }: { rows: Row[]; userId: string; currency: string; familyId: string | null }) {
   const m = useMod();
   const money = useMoney();
   const cfg: ModuleConfig = {
@@ -35,5 +35,5 @@ export function ThingsView({ rows, userId, currency }: { rows: Row[]; userId: st
       />
     ),
   };
-  return <RecordModule cfg={cfg} rows={rows} userId={userId} currency={currency} />;
+  return <RecordModule cfg={cfg} rows={rows} userId={userId} currency={currency} familyId={familyId} />;
 }
