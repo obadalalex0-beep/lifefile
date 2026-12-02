@@ -1,11 +1,22 @@
+import { createClient } from "@/lib/supabase/server";
 import { getI18n } from "@/i18n/server";
+import { PaymentsView, type PayRow, type TxRow, type Cat } from "./view";
 
-export default async function Page() {
-  const { dict: t } = await getI18n();
+export default async function PaymentsPage() {
+  const { user, profile } = await getI18n();
+  const supabase = await createClient();
+  const [p, tx, c] = await Promise.all([
+    supabase.from("payments").select("*").neq("status", "cancelled").order("due_date", { ascending: true }),
+    supabase.from("payment_transactions").select("id, payment_id, amount_paid, paid_on").order("paid_on", { ascending: false }),
+    supabase.from("categories").select("id, key, names").eq("kind", "payment").order("key"),
+  ]);
   return (
-    <div className="card">
-      <h1 className="h1">{t.soon.title}</h1>
-      <p className="text-sm text-mute">{t.soon.body}</p>
-    </div>
+    <PaymentsView
+      rows={(p.data ?? []) as PayRow[]}
+      txs={(tx.data ?? []) as TxRow[]}
+      cats={(c.data ?? []) as Cat[]}
+      userId={user!.id}
+      currency={profile?.currency?.trim() || "EUR"}
+    />
   );
 }
