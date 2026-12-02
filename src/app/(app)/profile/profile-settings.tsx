@@ -5,10 +5,11 @@ import { createClient } from "@/lib/supabase/client";
 import { useI18n, setLangCookie } from "@/i18n/provider";
 import { LANGS, LANG_NAMES, type Lang } from "@/i18n/dictionaries";
 import { NotifyChannels, type Channels } from "@/components/notify-channels";
+import { NotifyOffsets, type Offsets } from "@/components/notify-offsets";
 
 type Theme = "light" | "dark" | "auto";
 
-export function ProfileSettings({ userId, email, theme, notifications, channels }: { userId: string; email: string; theme: Theme; notifications: boolean; channels: Channels }) {
+export function ProfileSettings({ userId, email, theme, notifications, channels, offsets }: { userId: string; email: string; theme: Theme; notifications: boolean; channels: Channels; offsets: Offsets }) {
   const { t, lang } = useI18n();
   const router = useRouter();
   const [themeState, setTheme] = useState<Theme>(theme);
@@ -83,6 +84,7 @@ export function ProfileSettings({ userId, email, theme, notifications, channels 
       </div>
 
       <NotifyChannels userId={userId} email={email} initial={channels} disabled={!notif} />
+      <NotifyOffsets userId={userId} initial={offsets} disabled={!notif} />
 
       <button className="obtn" style={{ marginTop: 16 }} onClick={logout}>{t.profile.logout}</button>
     </>

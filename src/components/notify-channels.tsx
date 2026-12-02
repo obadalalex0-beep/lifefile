@@ -153,7 +153,6 @@ export function NotifyChannels({ userId, email, initial, disabled }: { userId: s
           </div>
         )}
       </div>
-      <p className="note">{m.ntf.when}</p>
     </div>
   );
 }
