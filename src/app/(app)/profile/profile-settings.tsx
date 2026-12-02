@@ -12,6 +12,7 @@ import { DataExport } from "@/components/data-export";
 import { SecuritySettings } from "@/components/security-settings";
 import { MonthlyReport } from "@/components/monthly-report";
 import { LockSettings } from "@/components/lock-settings";
+import { SessionsCard } from "@/components/sessions-card";
 
 type Theme = "light" | "dark" | "auto";
 
@@ -92,6 +93,7 @@ export function ProfileSettings({ userId, email, theme, notifications, channels,
 
       <SecuritySettings />
       <LockSettings userId={userId} email={email} />
+      <SessionsCard />
 
       <Link href="/family" className="card flex items-center gap-3">
         <div className="flex-1">
