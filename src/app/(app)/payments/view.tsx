@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useMemo, useState, type FormEvent } from "react";
+import { useEffect, useMemo, useState, useTransition, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import { useI18n } from "@/i18n/provider";
@@ -71,7 +71,7 @@ type Form = {
   autopay: boolean;
 };
 
-export function PaymentsView({ rows, txs, cats, userId, currency, familyId }: { rows: PayRow[]; txs: TxRow[]; cats: Cat[]; userId: string; currency: string; familyId: string | null }) {
+export function PaymentsView({ rows: serverRows, txs: serverTxs, cats, userId, currency, familyId }: { rows: PayRow[]; txs: TxRow[]; cats: Cat[]; userId: string; currency: string; familyId: string | null }) {
   const { lang, t } = useI18n();
   const m = useMod();
   const money = useMoney();
@@ -90,6 +90,20 @@ export function PaymentsView({ rows, txs, cats, userId, currency, familyId }: { 
   const [msg, setMsg] = useState("");
 
   const [more, setMore] = useState(false);
+  // Lokálne kópie: zmeny sa ukážu okamžite, uloženie dobehne na pozadí
+  const [rows, setRows] = useState<PayRow[]>(serverRows);
+  const [txs, setTxs] = useState<TxRow[]>(serverTxs);
+  useEffect(() => setRows(serverRows), [serverRows]);
+  useEffect(() => setTxs(serverTxs), [serverTxs]);
+  const [, startTransition] = useTransition();
+  const refresh = () => startTransition(() => router.refresh());
+  const patch = (id: string, p: Partial<PayRow>) => setRows((rs) => rs.map((r) => (r.id === id ? { ...r, ...p } : r)));
+  function fail(prevRows: PayRow[], prevTxs: TxRow[], message: string) {
+    setRows(prevRows);
+    setTxs(prevTxs);
+    setMsg("");
+    setError(message);
+  }
   useEffect(() => {
     const openParam = new URLSearchParams(window.location.search).get("open");
     if (openParam) {
@@ -150,7 +164,6 @@ export function PaymentsView({ rows, txs, cats, userId, currency, familyId }: { 
     if ([form.title, form.payee, form.note].some(looksLikeCard)) return setError(m.sec.cardErr);
     const payUrl = form.pay_url.trim() ? normalizeUrl(form.pay_url) : null;
     if (form.pay_url.trim() && !payUrl) return setError(m.pay.badUrl);
-    setBusy(true);
     const rep = REPEATS[form.repeat];
     const p = {
       title: form.title.trim(),
@@ -168,26 +181,34 @@ export function PaymentsView({ rows, txs, cats, userId, currency, familyId }: { 
       autopay: form.autopay,
       ...(familyId ? { visibility: form.share ? "family" : "private", family_group_id: form.share ? familyId : null } : {}),
     };
-    let res;
-    if (mode === "edit" && editId) {
+    const prevRows = rows;
+    const prevTxs = txs;
+    setMode("list");
+    setEditId(null);
+    flash(m.g.saved);
+    if (editId) {
       const old = rows.find((r) => r.id === editId)!;
       // Zmena dátumu alebo opakovania = nová séria od nového dňa. Staré zaplatené záznamy ostávajú v histórii.
       const restart = old.due_date !== form.due_date || repeatKey(old.recurrence_unit, old.recurrence_interval) !== form.repeat;
       const extra = restart ? { series_id: crypto.randomUUID(), period_index: 0, anchor_due_date: form.due_date, recurrence_paused: false } : {};
-      res = await supabase.from("payments").update({ ...p, ...extra }).eq("id", editId);
+      patch(editId, { ...(p as Partial<PayRow>), ...extra });
+      const res = await supabase.from("payments").update({ ...p, ...extra }).eq("id", editId);
+      if (res.error) return fail(prevRows, prevTxs, res.error.message);
       // Staré obdobia pôvodnej série ostávajú v histórii, ale už sa z nich neplánuje ďalej.
-      if (!res.error && restart) {
-        await supabase.from("payments").update({ recurrence_paused: true }).eq("series_id", old.series_id).neq("id", editId);
-      }
+      if (restart) await supabase.from("payments").update({ recurrence_paused: true }).eq("series_id", old.series_id).neq("id", editId);
     } else {
-      res = await supabase.from("payments").insert({ ...p, owner_id: userId, anchor_due_date: form.due_date, period_index: 0 });
+      const id = crypto.randomUUID();
+      const series_id = crypto.randomUUID();
+      const row = {
+        ...p, id, series_id, owner_id: userId, anchor_due_date: form.due_date, period_index: 0, status: "unpaid",
+        recurrence_paused: false, recurrence_ended_on: null, visibility: (p as { visibility?: string }).visibility ?? "private",
+        family_group_id: (p as { family_group_id?: string | null }).family_group_id ?? null,
+      } as PayRow;
+      setRows((rs) => [...rs, row].sort((x, y) => x.due_date.localeCompare(y.due_date)));
+      const res = await supabase.from("payments").insert({ ...p, id, series_id, owner_id: userId, anchor_due_date: form.due_date, period_index: 0 });
+      if (res.error) return fail(prevRows, prevTxs, res.error.message);
     }
-    setBusy(false);
-    if (res.error) return setError(res.error.message);
-    setMode("list");
-    setEditId(null);
-    flash(m.g.saved);
-    router.refresh();
+    refresh();
   }
 
   // Termín nasledujúceho obdobia: vždy od pôvodného dňa série (anchor), nie od posledného termínu.
@@ -199,84 +220,99 @@ export function PaymentsView({ rows, txs, cats, userId, currency, familyId }: { 
   }
 
   async function markPaid(r: PayRow) {
-    setBusy(true);
-    const { error: e1 } = await supabase.from("payment_transactions").insert({ payment_id: r.id, owner_id: userId, amount_paid: r.amount, paid_on: todayStr(), source: "manual", confirmed_by_user: true });
-    if (e1) {
-      setBusy(false);
-      return setError(e1.message);
-    }
-    await supabase.from("payments").update({ status: "paid" }).eq("id", r.id);
+    const prevRows = rows;
+    const prevTxs = txs;
+    const txId = crypto.randomUUID();
     const nd = nextDue(r);
-    let created: string | null = null;
-    if (nd) {
-      const exists = rows.some((x) => x.series_id === r.series_id && x.period_index === r.period_index + 1);
-      if (!exists) {
-        const { error: e2 } = await supabase.from("payments").insert({
-          owner_id: userId,
-          series_id: r.series_id,
-          period_index: r.period_index + 1,
-          title: r.title,
-          category_id: r.category_id,
-          payee: r.payee,
-          amount: r.amount,
-          currency: r.currency,
-          due_date: nd,
-          anchor_due_date: r.anchor_due_date,
-          recurrence_unit: r.recurrence_unit,
-          recurrence_interval: r.recurrence_interval,
-          recurrence_ended_on: r.recurrence_ended_on,
-          reference: r.reference,
-          note: r.note,
-          notifications_enabled: r.notifications_enabled,
-          visibility: r.visibility,
-          family_group_id: r.family_group_id,
-          pay_url: r.pay_url,
-          autopay: r.autopay,
-          status: "unpaid",
-        });
-        if (!e2) created = nd;
-      }
-    }
-    setBusy(false);
+    const exists = rows.some((x) => x.series_id === r.series_id && x.period_index === r.period_index + 1);
+    const next: PayRow | null =
+      nd && !exists ? { ...r, id: crypto.randomUUID(), period_index: r.period_index + 1, due_date: nd, status: "unpaid" } : null;
+    // Okamžite: zaplatené + ďalší termín v zozname
+    patch(r.id, { status: "paid" });
+    setTxs((t) => [{ id: txId, payment_id: r.id, amount_paid: r.amount, paid_on: todayStr() }, ...t]);
+    if (next) setRows((rs) => [...rs, next].sort((x, y) => x.due_date.localeCompare(y.due_date)));
     setOpenId(null);
-    flash(created ? fmt(m.pay.nextCreated, { d: formatDate(created, locale) }) : m.pay.paidMsg);
-    router.refresh();
+    flash(next ? fmt(m.pay.nextCreated, { d: formatDate(next.due_date, locale) }) : m.pay.paidMsg);
+
+    const { error: e1 } = await supabase.from("payment_transactions").insert({ id: txId, payment_id: r.id, owner_id: userId, amount_paid: r.amount, paid_on: todayStr(), source: "manual", confirmed_by_user: true });
+    if (e1) return fail(prevRows, prevTxs, e1.message);
+    const { error: e2 } = await supabase.from("payments").update({ status: "paid" }).eq("id", r.id);
+    if (e2) return fail(prevRows, prevTxs, e2.message);
+    if (next) {
+      await supabase.from("payments").insert({
+        id: next.id,
+        owner_id: userId,
+        series_id: r.series_id,
+        period_index: next.period_index,
+        title: r.title,
+        category_id: r.category_id,
+        payee: r.payee,
+        amount: r.amount,
+        currency: r.currency,
+        due_date: next.due_date,
+        anchor_due_date: r.anchor_due_date,
+        recurrence_unit: r.recurrence_unit,
+        recurrence_interval: r.recurrence_interval,
+        recurrence_ended_on: r.recurrence_ended_on,
+        reference: r.reference,
+        note: r.note,
+        notifications_enabled: r.notifications_enabled,
+        visibility: r.visibility,
+        family_group_id: r.family_group_id,
+        pay_url: r.pay_url,
+        autopay: r.autopay,
+        status: "unpaid",
+      });
+    }
+    refresh();
   }
 
   async function unmark(r: PayRow) {
-    setBusy(true);
-    await supabase.from("payment_transactions").delete().eq("payment_id", r.id);
-    await supabase.from("payments").update({ status: "unpaid" }).eq("id", r.id);
-    setBusy(false);
+    const prevRows = rows;
+    const prevTxs = txs;
+    patch(r.id, { status: "unpaid" });
+    setTxs((t) => t.filter((x) => x.payment_id !== r.id));
     flash(m.g.saved);
-    router.refresh();
+    await supabase.from("payment_transactions").delete().eq("payment_id", r.id);
+    const { error } = await supabase.from("payments").update({ status: "unpaid" }).eq("id", r.id);
+    if (error) return fail(prevRows, prevTxs, error.message);
+    refresh();
   }
 
   async function stopRepeat(r: PayRow) {
-    await supabase.from("payments").update({ recurrence_paused: true }).eq("series_id", r.series_id);
+    const prevRows = rows;
+    setRows((rs) => rs.map((x) => (x.series_id === r.series_id ? { ...x, recurrence_paused: true } : x)));
     flash(m.pay.stopped);
-    router.refresh();
+    const { error } = await supabase.from("payments").update({ recurrence_paused: true }).eq("series_id", r.series_id);
+    if (error) return fail(prevRows, txs, error.message);
+    refresh();
   }
 
   async function toggleNotify(r: PayRow) {
-    await supabase.from("payments").update({ notifications_enabled: !r.notifications_enabled }).eq("id", r.id);
-    router.refresh();
+    const v = !r.notifications_enabled;
+    patch(r.id, { notifications_enabled: v });
+    const { error } = await supabase.from("payments").update({ notifications_enabled: v }).eq("id", r.id);
+    if (error) {
+      patch(r.id, { notifications_enabled: !v });
+      return setError(error.message);
+    }
+    refresh();
   }
 
   async function onDelete(r: PayRow) {
-    setBusy(true);
-    await supabase.from("payment_transactions").delete().eq("payment_id", r.id);
-    const { error: err } = await supabase.from("payments").delete().eq("id", r.id);
-    // Zmazaním aktuálnej opakovanej platby sa séria končí (zaplatená história ostáva).
-    if (!err && r.status !== "paid" && r.recurrence_unit) {
-      await supabase.from("payments").update({ recurrence_paused: true }).eq("series_id", r.series_id);
-    }
-    setBusy(false);
-    if (err) return setError(err.message);
+    const prevRows = rows;
+    const prevTxs = txs;
+    setRows((rs) => rs.filter((x) => x.id !== r.id));
+    setTxs((t) => t.filter((x) => x.payment_id !== r.id));
     setConfirmId(null);
     setOpenId(null);
     flash(m.g.deleted);
-    router.refresh();
+    await supabase.from("payment_transactions").delete().eq("payment_id", r.id);
+    const { error: err } = await supabase.from("payments").delete().eq("id", r.id);
+    if (err) return fail(prevRows, prevTxs, err.message);
+    // Zmazaním aktuálnej opakovanej platby sa séria končí (zaplatená história ostáva).
+    if (r.status !== "paid" && r.recurrence_unit) await supabase.from("payments").update({ recurrence_paused: true }).eq("series_id", r.series_id);
+    refresh();
   }
 
   function pill(r: PayRow) {

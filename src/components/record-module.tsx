@@ -1,7 +1,7 @@
 "use client";
 // Spoločný zoznam pre moduly (Predplatné, Poistenie, Vozidlá, Moje veci):
 // zoznam záznamov, rozbalenie detailu, pridanie, úprava, zmazanie a vypínač upozornení.
-import { useEffect, useMemo, useState, type FormEvent, type ReactNode } from "react";
+import { useEffect, useMemo, useState, useTransition, type FormEvent, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import { useI18n } from "@/i18n/provider";
@@ -80,7 +80,7 @@ function emptyForm(cfg: ModuleConfig, currency: string): Record<string, string |
 
 export function RecordModule({
   cfg,
-  rows,
+  rows: serverRows,
   userId,
   currency,
   familyId = null,
@@ -97,6 +97,11 @@ export function RecordModule({
   const supabase = useMemo(() => createClient(), []);
   const locale = LOCALES[lang];
 
+  // Lokálna kópia záznamov: zmeny sa ukážu okamžite, server sa dorovná na pozadí
+  const [rows, setRows] = useState<Row[]>(serverRows);
+  useEffect(() => setRows(serverRows), [serverRows]);
+  const [, startTransition] = useTransition();
+  const refresh = () => startTransition(() => router.refresh());
   const [mode, setMode] = useState<"list" | "add" | "edit">("list");
   const [editId, setEditId] = useState<string | null>(null);
   const [openId, setOpenId] = useState<string | null>(null);
@@ -174,35 +179,51 @@ export function RecordModule({
     if (badUrl) return setError(m.pay.badUrl);
     const card = cfg.fields.some((fd) => (fd.type === "text" || fd.type === "textarea") && looksLikeCard(form[fd.key]));
     if (card) return setError(m.sec.cardErr);
-    setBusy(true);
     setError("");
     const p = payload();
-    const res =
-      mode === "edit" && editId
-        ? await supabase.from(cfg.table).update(p).eq("id", editId)
-        : await supabase.from(cfg.table).insert({ ...p, owner_id: userId });
-    setBusy(false);
-    if (res.error) return setError(res.error.message);
+    const before = rows;
+    const isEdit = mode === "edit" && !!editId;
+    const id = isEdit ? (editId as string) : crypto.randomUUID();
+    // Okamžite v zozname
+    setRows(isEdit ? rows.map((r) => (r.id === id ? { ...r, ...p } : r)) : [{ ...p, id, owner_id: userId } as Row, ...rows]);
     setMode("list");
     setEditId(null);
     setMsg(m.g.saved);
-    router.refresh();
+    const res = isEdit
+      ? await supabase.from(cfg.table).update(p).eq("id", id)
+      : await supabase.from(cfg.table).insert({ ...p, id, owner_id: userId });
+    if (res.error) {
+      setRows(before);
+      setMsg("");
+      return setError(res.error.message);
+    }
+    refresh();
   }
 
   async function onDelete(r: Row) {
-    setBusy(true);
-    const { error: err } = await supabase.from(cfg.table).delete().eq("id", r.id);
-    setBusy(false);
-    if (err) return setError(err.message);
+    const before = rows;
+    setRows(rows.filter((x) => x.id !== r.id));
     setConfirmId(null);
     setOpenId(null);
     setMsg(m.g.deleted);
-    router.refresh();
+    const { error: err } = await supabase.from(cfg.table).delete().eq("id", r.id);
+    if (err) {
+      setRows(before);
+      setMsg("");
+      return setError(err.message);
+    }
+    refresh();
   }
 
   async function toggleNotify(r: Row) {
-    await supabase.from(cfg.table).update({ notifications_enabled: r.notifications_enabled === false }).eq("id", r.id);
-    router.refresh();
+    const v = r.notifications_enabled === false;
+    setRows((rs) => rs.map((x) => (x.id === r.id ? { ...x, notifications_enabled: v } : x)));
+    const { error: err } = await supabase.from(cfg.table).update({ notifications_enabled: v }).eq("id", r.id);
+    if (err) {
+      setRows((rs) => rs.map((x) => (x.id === r.id ? { ...x, notifications_enabled: !v } : x)));
+      return setError(err.message);
+    }
+    refresh();
   }
 
   const shown = rows.filter((r) => {
