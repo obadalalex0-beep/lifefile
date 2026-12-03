@@ -32,6 +32,8 @@ const securityHeaders = [
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   poweredByHeader: false,
+  // Navštívené stránky sa pri návrate ukážu hneď (30 s), prednačítané stránky 3 min
+  experimental: { staleTimes: { dynamic: 30, static: 180 } },
   async headers() {
     return [
       { source: "/:path*", headers: securityHeaders },

@@ -129,7 +129,7 @@ export default async function DashboardPage() {
           {MODULES.map((k) => {
             const n = k === "stats" ? 0 : badge(k);
             return (
-              <Link key={k} href={`/${k}`} className="relative flex flex-col items-center gap-2 rounded-[16px] px-1 py-4 text-center" style={{ background: "var(--soft)" }}>
+              <Link key={k} href={`/${k}`} prefetch={true} className="relative flex flex-col items-center gap-2 rounded-[16px] px-1 py-4 text-center" style={{ background: "var(--soft)" }}>
                 {n > 0 && (
                   <span className="absolute right-2 top-2 flex h-[22px] min-w-[22px] items-center justify-center rounded-full bg-ink px-1.5 text-[11px] font-bold text-bg">{n}</span>
                 )}
