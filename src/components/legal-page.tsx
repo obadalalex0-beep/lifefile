@@ -1,11 +1,12 @@
 import Link from "next/link";
 import type { LegalDoc } from "@/lib/legal";
+import { Wordmark } from "@/components/wordmark";
 
 export function LegalPage({ doc, back }: { doc: LegalDoc; back: string }) {
   return (
     <main className="wrap" style={{ paddingBottom: 48 }}>
       <div className="flex items-center justify-between py-2.5">
-        <Link href="/" className="text-[15px] font-bold tracking-[2px]">LIFEFILE</Link>
+        <Wordmark href="/" />
         <Link href="/" className="text-sm text-mute underline">{back}</Link>
       </div>
       <article className="card">

@@ -408,6 +408,15 @@ export function PaymentsView({ rows: serverRows, txs: serverTxs, cats, userId, c
   return (
     <>
       <h1 className="h1">{m.pay.title}</h1>
+      {mode === "list" && openRows.length > 0 && (
+        <div className="folder mb-3 mt-7 flex items-end justify-between gap-3 p-[18px]" style={{ background: "var(--k-payments-bg)" }}>
+          <div className="min-w-0">
+            <div className="text-[15px] font-semibold" style={{ color: "var(--k-payments)" }}>{m.pay.totalOpen}</div>
+            <div className="mt-1 text-[36px] font-bold leading-none" style={{ letterSpacing: "-0.03em" }}>{money(totalOpen, currency)}</div>
+          </div>
+          <span className="num flex h-9 min-w-9 items-center justify-center rounded-full px-2.5 text-[15px] font-bold" style={{ background: "var(--k-payments)", color: "var(--card)" }}>{openRows.length}</span>
+        </div>
+      )}
       {mode === "list" ? (
         <button type="button" className="pbtn" style={{ padding: "16px 12px", fontSize: 17 }} onClick={() => { setForm(blank()); setEditId(null); setMode("add"); setError(""); setMsg(""); setMore(false); }}>
           {m.pay.addBig}
@@ -439,8 +448,8 @@ export function PaymentsView({ rows: serverRows, txs: serverTxs, cats, userId, c
                 key={k}
                 type="button"
                 onClick={() => set("repeat", k)}
-                className={`rounded-[10px] px-2 py-2.5 text-[14px] ${form.repeat === k ? "bg-ink font-semibold text-bg" : "bg-card"}`}
-                style={{ border: "1px solid var(--line)" }}
+                className={`rounded-[12px] px-2 py-2.5 text-[14px] transition-colors ${form.repeat === k ? "bg-ink font-semibold text-bg" : "bg-card"}`}
+                style={{ border: form.repeat === k ? "1px solid var(--ink)" : "1px solid var(--line)" }}
               >
                 {repeatLabel(k)}
               </button>
@@ -506,12 +515,6 @@ export function PaymentsView({ rows: serverRows, txs: serverTxs, cats, userId, c
             <p className="mb-1 text-[13px] text-mute">{m.pay.listHint}</p>
             {openRows.length === 0 && <p className="py-4 text-center text-sm text-mute">{m.pay.empty}</p>}
             {openRows.map((r) => <Item key={r.id} r={r} />)}
-            {openRows.length > 0 && (
-              <div className="row text-sm">
-                <span className="flex-1 text-mute">{m.pay.totalOpen}</span>
-                <span className="font-semibold">{money(totalOpen, currency)}</span>
-              </div>
-            )}
           </div>
           <div className="card">
             <h2 className="h2">{m.pay.history}</h2>

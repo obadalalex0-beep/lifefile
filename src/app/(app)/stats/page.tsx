@@ -8,7 +8,7 @@ import { daysUntil } from "@/lib/dates";
 
 type Pay = { id: string; series_id: string; period_index: number; title: string; amount: number; currency: string; due_date: string; status: string; category_id: string | null; recurrence_unit: string | null; recurrence_interval: number | null; recurrence_paused: boolean };
 
-function Bars({ items, fmtv }: { items: { l: string; v: number }[]; fmtv: (n: number) => string }) {
+function Bars({ items, fmtv }: { items: { l: string; v: number; k?: string }[]; fmtv: (n: number) => string }) {
   const max = Math.max(1, ...items.map((i) => i.v));
   return (
     <div className="space-y-2.5">
@@ -18,8 +18,8 @@ function Bars({ items, fmtv }: { items: { l: string; v: number }[]; fmtv: (n: nu
             <span>{i.l}</span>
             <span className="font-semibold">{fmtv(i.v)}</span>
           </div>
-          <div className="h-2 overflow-hidden rounded-full" style={{ background: "var(--line)" }}>
-            <div className="h-full rounded-full bg-ink" style={{ width: `${Math.round((i.v / max) * 100)}%` }} />
+          <div className="h-2.5 overflow-hidden rounded-full" style={{ background: "var(--soft)" }}>
+            <div className="h-full rounded-full" style={{ width: `${Math.max(2, Math.round((i.v / max) * 100))}%`, background: i.k ? `var(--k-${i.k})` : "var(--ink)" }} />
           </div>
         </div>
       ))}
@@ -108,21 +108,21 @@ export default async function StatsPage() {
       <h1 className="h1">{m.stats.title}</h1>
       {empty && <div className="card text-sm text-mute">{m.stats.nothing}</div>}
 
-      <div className="card">
-        <h2 className="h2">{m.stats.monthly}</h2>
-        <div className="text-[34px] font-bold tracking-tight">{money(regular)}</div>
-        <div className="note">{m.stats.monthlyNote}</div>
+      <div className="folder mt-7 p-[18px]" style={{ background: "var(--k-stats-bg)" }}>
+        <div className="text-[15px] font-semibold" style={{ color: "var(--k-stats)" }}>{m.stats.monthly}</div>
+        <div className="mt-1 text-[40px] font-bold leading-none" style={{ letterSpacing: "-0.03em" }}>{money(regular)}</div>
+        <div className="mt-2 text-[13px] leading-snug" style={{ color: "color-mix(in srgb, var(--text) 70%, transparent)" }}>{m.stats.monthlyNote}</div>
       </div>
 
-      <div className="mt-3 grid grid-cols-3 gap-3">
+      <div className="mt-3 grid grid-cols-3 gap-2.5">
         {[
           { l: m.stats.paidMonth, v: paidMonth },
           { l: m.stats.paidYear, v: paidYear },
           { l: m.stats.openNow, v: openNow },
         ].map((s) => (
-          <div key={s.l} className="rounded-[14px] bg-card p-3" style={{ border: "1px solid var(--line)" }}>
-            <div className="text-[18px] font-bold tracking-tight">{money(s.v)}</div>
-            <div className="text-[11px] text-mute">{s.l}</div>
+          <div key={s.l} className="rounded-[16px] bg-card p-3" style={{ border: "1px solid var(--line)" }}>
+            <div className="text-[19px] font-bold" style={{ letterSpacing: "-0.02em" }}>{money(s.v)}</div>
+            <div className="mt-0.5 text-[12px] leading-tight text-mute">{s.l}</div>
           </div>
         ))}
       </div>
@@ -133,9 +133,9 @@ export default async function StatsPage() {
           <Bars
             fmtv={money}
             items={[
-              { l: m.m.payments, v: regPay },
-              { l: m.m.subscriptions, v: regSubs },
-              { l: m.m.insurance, v: regIns },
+              { l: m.m.payments, v: regPay, k: "payments" },
+              { l: m.m.subscriptions, v: regSubs, k: "subscriptions" },
+              { l: m.m.insurance, v: regIns, k: "insurance" },
             ].filter((i) => i.v > 0)}
           />
         </div>

@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import { useMod } from "@/components/record-module";
+import { Wordmark } from "@/components/wordmark";
 
 export default function MfaPage() {
   const m = useMod();
@@ -42,7 +43,7 @@ export default function MfaPage() {
 
   return (
     <main className="wrap">
-      <div className="py-2.5 text-[15px] font-bold tracking-[2px]">LIFEFILE</div>
+      <div className="py-2.5"><Wordmark /></div>
       <form className="card" onSubmit={submit} style={{ marginTop: 24 }}>
         <h1 className="h1">{m.sec.mfaTitle}</h1>
         <p className="mb-4 text-sm text-mute">{m.sec.mfaPrompt}</p>

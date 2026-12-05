@@ -79,20 +79,28 @@ export function ProfileSettings({ section, userId, email, theme, notifications, 
   if (!section) {
     const Row = ({ k, href }: { k: string; href: string }) => (
       <Link href={href} className="row">
-        <span className="flex h-10 w-10 flex-none items-center justify-center rounded-xl" style={{ background: "var(--soft)" }}>
+        <span className="flex h-11 w-11 flex-none items-center justify-center rounded-[14px]" style={{ background: "var(--k-stats-bg)", color: "var(--k-stats)" }}>
           <Icon d={ICON[k]} size={19} />
         </span>
         <div className="min-w-0 flex-1">
           <div className="text-[15px] font-medium">{pf[k]}</div>
           <div className="truncate text-xs text-mute">{pf[`${k}D`]}</div>
         </div>
-        <span className="text-xl text-mute">›</span>
+        <span className="text-xl text-mute" aria-hidden="true">›</span>
       </Link>
     );
     return (
       <>
         <h1 className="h1">{t.profile.title}</h1>
-        <div className="text-sm text-mute">{email}</div>
+        <div className="mt-3 flex items-center gap-3.5">
+          <span className="flex h-14 w-14 flex-none items-center justify-center rounded-[18px] bg-ink text-[22px] font-bold text-bg" aria-hidden="true">
+            {(email[0] ?? "?").toUpperCase()}
+          </span>
+          <div className="min-w-0">
+            <div className="truncate text-[16px] font-semibold">{email.split("@")[0]}</div>
+            <div className="truncate text-[13px] text-mute">{email}</div>
+          </div>
+        </div>
         <div className="card">
           <Row k="look" href="/profile?s=look" />
           <Row k="notif" href="/profile?s=notif" />

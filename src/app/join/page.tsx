@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import { useMod } from "@/components/record-module";
+import { Wordmark } from "@/components/wordmark";
 
 export default function JoinPage() {
   const m = useMod();
@@ -35,7 +36,7 @@ export default function JoinPage() {
 
   return (
     <main className="wrap">
-      <div className="py-2.5 text-[15px] font-bold tracking-[2px]">LIFEFILE</div>
+      <div className="py-2.5"><Wordmark /></div>
       <div className="card">
         <h1 className="h1">{m.fam.joinTitle}</h1>
         {state === "login" && (
