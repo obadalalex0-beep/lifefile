@@ -344,7 +344,7 @@ export function PaymentsView({ rows: serverRows, txs: serverTxs, cats, userId, c
       <div id={`item-${r.id}`} className="row" style={{ display: "block" }}>
         <div className="flex items-center gap-3">
           <button type="button" className="flex min-w-0 flex-1 items-center gap-3 bg-transparent text-left" onClick={() => { setOpenId(isOpen ? null : r.id); setConfirmId(null); }}>
-            <IconBox d={iconFor("payments", { catKey: catKey(r.category_id), title: r.title })} />
+            <IconBox kind="payments" d={iconFor("payments", { catKey: catKey(r.category_id), title: r.title })} />
             <div className="min-w-0 flex-1">
               <div className="truncate text-[16px] font-medium">
                 {r.visibility === "family" && <span className="mr-1.5 rounded px-1 py-px align-middle text-[11px] font-semibold" style={{ background: "var(--soft)" }}>{m.fam.shared}</span>}

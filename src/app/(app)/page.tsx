@@ -4,7 +4,7 @@ import { getI18n } from "@/i18n/server";
 import { LOCALES, fmt } from "@/i18n/dictionaries";
 import { modDicts } from "@/i18n/modules";
 import { daysUntil } from "@/lib/dates";
-import { Icon, IconBox, MODULE_ICON, iconFor, type Kind } from "@/components/kind";
+import { Icon, MODULE_ICON, iconFor, type Kind } from "@/components/kind";
 import { GlobalSearch } from "@/components/global-search";
 
 const MODULES = ["payments", "subscriptions", "insurance", "vehicles", "documents", "things", "stats"] as const;
@@ -74,7 +74,7 @@ export default async function DashboardPage() {
   return (
     <>
       <h1 className="h1">{fmt(t.dash.hello, { name })}</h1>
-      <div className="text-sm text-mute">
+      <div className="text-[15px] text-mute first-letter:uppercase">
         {new Date().toLocaleDateString(LOCALES[lang], { weekday: "long", day: "numeric", month: "long", year: "numeric" })}
       </div>
 
@@ -107,9 +107,16 @@ export default async function DashboardPage() {
           const d = daysUntil(u.date);
           const tone = d < 0 ? "text-bad" : d <= 7 ? "text-warn" : "text-ok";
           const label = d < 0 ? fmt(t.dash.overdue, { n: -d }) : d === 0 ? t.dash.today : fmt(t.dash.inDays, { n: d });
+          const dt = new Date(u.date + "T00:00:00");
           return (
             <Link key={i} href={u.href} className="row">
-              <IconBox d={u.icon} />
+              <span
+                className="flex h-[50px] w-[46px] flex-none flex-col items-center justify-center rounded-[14px] leading-none"
+                style={{ background: `var(--k-${u.kind}-bg)`, color: `var(--k-${u.kind})` }}
+              >
+                <span className="num text-[19px] font-bold">{dt.getDate()}</span>
+                <span className="mt-1 text-[10.5px] font-semibold">{dt.toLocaleDateString(LOCALES[lang], { month: "short" }).replace(".", "")}</span>
+              </span>
               <div className="min-w-0 flex-1">
                 <div className="truncate text-[16px] font-medium">{u.title}</div>
                 <div className="mt-0.5 truncate text-[13px] text-mute">{u.sub}</div>
@@ -125,16 +132,24 @@ export default async function DashboardPage() {
 
       <div className="card">
         <h2 className="h2">{m.modules}</h2>
-        <div className="grid grid-cols-3 gap-2.5 sm:grid-cols-4">
+        <div className="grid grid-cols-3 gap-x-2.5 gap-y-4 pt-2 sm:grid-cols-4">
           {MODULES.map((k) => {
             const n = k === "stats" ? 0 : badge(k);
             return (
-              <Link key={k} href={`/${k}`} prefetch={true} className="relative flex flex-col items-center gap-2 rounded-[16px] px-1 py-4 text-center" style={{ background: "var(--soft)" }}>
-                {n > 0 && (
-                  <span className="absolute right-2 top-2 flex h-[22px] min-w-[22px] items-center justify-center rounded-full bg-ink px-1.5 text-[11px] font-bold text-bg">{n}</span>
-                )}
-                <Icon d={MODULE_ICON[k]} size={26} />
-                <span className="text-[13px] font-semibold leading-tight">{m.m[k]}</span>
+              <Link
+                key={k}
+                href={`/${k}`}
+                prefetch={true}
+                className="folder flex flex-col items-start gap-5 px-3 pb-3 pt-3.5 transition-transform active:scale-[.97]"
+                style={{ background: `var(--k-${k}-bg)`, color: `var(--k-${k})` }}
+              >
+                <span className="flex w-full items-start justify-between">
+                  <Icon d={MODULE_ICON[k]} size={24} stroke={1.8} />
+                  {n > 0 && (
+                    <span className="num flex h-[22px] min-w-[22px] items-center justify-center rounded-full px-1.5 text-[11.5px] font-bold" style={{ background: `var(--k-${k})`, color: "var(--card)" }}>{n}</span>
+                  )}
+                </span>
+                <span className="text-[13.5px] font-semibold leading-tight text-[color:var(--text)]">{m.m[k]}</span>
               </Link>
             );
           })}

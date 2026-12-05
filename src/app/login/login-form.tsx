@@ -110,10 +110,10 @@ export function LoginForm({ callbackError }: { callbackError: boolean }) {
   return (
     <div>
       <div className="flex items-center justify-between py-2.5">
-        <div className="text-[15px] font-bold tracking-[2px]">LIFEFILE</div>
+        <div className="flex items-center gap-2 text-[16px] font-extrabold tracking-[.06em]"><svg width="22" height="18" viewBox="0 0 22 18" aria-hidden="true"><path d="M1 4.5A2.5 2.5 0 013.5 2H8l2 2.2h8.5A2.5 2.5 0 0121 6.7v8.8a2.5 2.5 0 01-2.5 2.5h-15A2.5 2.5 0 011 15.5z" fill="var(--ink)" /></svg>LIFEFILE</div>
         <select
           aria-label="Language"
-          className="rounded-[10px] border bg-card px-2.5 py-1.5 text-[13px]"
+          className="rounded-xl border bg-card px-2.5 py-1.5 text-[13px]"
           style={{ borderColor: "var(--line)" }}
           value={lang}
           onChange={(e) => changeLang(e.target.value as Lang)}
@@ -128,10 +128,7 @@ export function LoginForm({ callbackError }: { callbackError: boolean }) {
 
       <div className="flex flex-col md:grid md:grid-cols-2 md:items-start md:gap-x-8">
       <section className="order-1 pb-1 pt-5 md:pt-10">
-        <div className="mb-5 flex h-14 w-14 items-center justify-center rounded-2xl bg-ink text-bg">
-          <svg width="30" height="30" viewBox="0 0 64 64" aria-hidden="true"><path d="M22 14h8v30h14v6H22z" fill="currentColor" /></svg>
-        </div>
-        <h1 className="text-[27px] font-bold leading-[1.15] tracking-tight md:text-[34px]">
+        <h1 className="text-[32px] font-bold leading-[1.08] md:text-[42px]" style={{ letterSpacing: "-0.03em" }}>
           {md.intro.h1a}
           <br />
           <span className="text-mute">{md.intro.h1b}</span>
@@ -139,17 +136,17 @@ export function LoginForm({ callbackError }: { callbackError: boolean }) {
         <p className="mt-3 text-[15px] leading-relaxed text-mute">{md.intro.lead}</p>
       </section>
 
-        <div className="order-3 mt-5 grid grid-cols-2 gap-2.5 md:col-start-1 md:mt-2">
+        <div className="order-3 mt-7 grid grid-cols-2 gap-x-2.5 gap-y-5 md:col-start-1 md:mt-4">
           {[
-            { i: MODULE_ICON.payments, h: md.intro.f1, d: md.intro.f1d },
-            { i: MODULE_ICON.vehicles, h: md.intro.f2, d: md.intro.f2d },
-            { i: MODULE_ICON.documents, h: md.intro.f3, d: md.intro.f3d },
-            { i: "M6 9a6 6 0 1112 0c0 5 2 6.5 2 6.5H4S6 14 6 9zM10 19a2 2 0 004 0", h: md.intro.f4, d: md.intro.f4d },
+            { k: "payments", i: MODULE_ICON.payments, h: md.intro.f1, d: md.intro.f1d },
+            { k: "vehicles", i: MODULE_ICON.vehicles, h: md.intro.f2, d: md.intro.f2d },
+            { k: "documents", i: MODULE_ICON.documents, h: md.intro.f3, d: md.intro.f3d },
+            { k: "insurance", i: "M6 9a6 6 0 1112 0c0 5 2 6.5 2 6.5H4S6 14 6 9zM10 19a2 2 0 004 0", h: md.intro.f4, d: md.intro.f4d },
           ].map((f) => (
-            <div key={f.h} className="rounded-[16px] bg-card p-3.5" style={{ border: "1px solid var(--line)" }}>
-              <Icon d={f.i} size={22} />
+            <div key={f.h} className="folder p-3.5" style={{ background: `var(--k-${f.k}-bg)` }}>
+              <span style={{ color: `var(--k-${f.k})` }}><Icon d={f.i} size={22} stroke={1.8} /></span>
               <div className="mt-2 text-[14px] font-semibold leading-tight">{f.h}</div>
-              <div className="mt-1 text-[12px] leading-snug text-mute">{f.d}</div>
+              <div className="mt-1 text-[12.5px] leading-snug" style={{ color: "color-mix(in srgb, var(--text) 70%, transparent)" }}>{f.d}</div>
             </div>
           ))}
         </div>

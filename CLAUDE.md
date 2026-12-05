@@ -15,6 +15,8 @@ Server beží vo Frankfurte (`vercel.json` → `fra1`) vedľa databázy – neme
 
 ## Dizajn
 - Biele / jemne krémové pozadie, žiadna modrá, žiadne „AI" farby, žiadne emoji logá.
+- Písmo Schibsted Grotesk (`@fontsource-variable`, bez externého zdroja). Hlavná farba `--ink` = tmavozelená.
+  Motív „zložka z kartotéky": trieda `.folder` (jazýček hore), farby modulov `--k-<modul>` / `--k-<modul>-bg`.
 - Svetlý aj tmavý režim (CSS premenné v `src/app/globals.css`), texty v sk/en/cs
   (`src/i18n/dictionaries.ts`, moduly v `src/i18n/modules.ts`).
 - Dolné menu: Domov, Platby, Kalendár, Profil.

@@ -347,7 +347,7 @@ export function RecordModule({
               return (
                 <div key={r.id} id={`item-${r.id}`} className="row" style={{ display: "block" }}>
                   <button type="button" className="flex w-full items-center gap-3 bg-transparent text-left" onClick={() => { setOpenId(isOpen ? null : r.id); setConfirmId(null); }}>
-                    {cfg.kind && <IconBox d={iconFor(cfg.kind, { title: cfg.rowTitle(r) })} />}
+                    {cfg.kind && <IconBox kind={cfg.kind} d={iconFor(cfg.kind, { title: cfg.rowTitle(r) })} />}
                     <div className="min-w-0 flex-1">
                       <div className="truncate text-[15px] font-medium">{cfg.rowTitle(r)}</div>
                       <div className="mt-0.5 truncate text-xs text-mute">

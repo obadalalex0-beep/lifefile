@@ -21,26 +21,40 @@ export function BottomNav() {
   ];
   return (
     <nav
-      className="fixed inset-x-0 bottom-0 z-20 flex border-t bg-card px-1 pt-2"
-      style={{ borderColor: "var(--line)", paddingBottom: "calc(8px + env(safe-area-inset-bottom, 0px))" }}
+      className="fixed inset-x-0 bottom-0 z-20 border-t"
+      style={{
+        borderColor: "var(--line)",
+        background: "color-mix(in srgb, var(--card) 92%, transparent)",
+        backdropFilter: "saturate(1.4) blur(14px)",
+        WebkitBackdropFilter: "saturate(1.4) blur(14px)",
+        paddingBottom: "calc(6px + env(safe-area-inset-bottom, 0px))",
+      }}
     >
-      {items.map((i) => {
-        const active = i.href === "/" ? path === "/" : path.startsWith(i.href);
-        return (
-          <Link
-            key={i.key}
-            href={i.href}
-            prefetch={true}
-            aria-current={active ? "page" : undefined}
-            className={`mx-0.5 flex flex-1 flex-col items-center gap-1 rounded-xl py-1.5 text-[11px] ${active ? "bg-bg font-semibold text-[color:var(--text)]" : "text-mute"}`}
-          >
-            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={active ? 2.2 : 1.6} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-              <path d={ICONS[i.key]} />
-            </svg>
-            {i.label}
-          </Link>
-        );
-      })}
+      <div className="mx-auto flex max-w-[560px] md:max-w-[720px]">
+        {items.map((i) => {
+          const active = i.href === "/" ? path === "/" : path.startsWith(i.href);
+          return (
+            <Link
+              key={i.key}
+              href={i.href}
+              prefetch={true}
+              aria-current={active ? "page" : undefined}
+              className={`relative flex flex-1 flex-col items-center gap-1 pb-1 pt-2.5 text-[11.5px] ${active ? "font-semibold text-ink" : "text-mute"}`}
+            >
+              {/* jazýček zložky nad aktívnou položkou */}
+              <span
+                aria-hidden="true"
+                className="absolute top-0 h-[4px] w-9 rounded-b-full transition-opacity"
+                style={{ background: "var(--ink)", opacity: active ? 1 : 0 }}
+              />
+              <svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={active ? 2.1 : 1.6} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <path d={ICONS[i.key]} />
+              </svg>
+              {i.label}
+            </Link>
+          );
+        })}
+      </div>
     </nav>
   );
 }

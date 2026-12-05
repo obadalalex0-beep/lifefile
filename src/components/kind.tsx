@@ -70,9 +70,12 @@ export function Icon({ d, size = 20, stroke = 1.6 }: { d: string; size?: number;
   );
 }
 
-export function IconBox({ d }: { d: string }) {
+export function IconBox({ d, kind }: { d: string; kind?: Kind | "stats" }) {
+  const style = kind
+    ? { background: `var(--k-${kind}-bg)`, color: `var(--k-${kind})` }
+    : { background: "var(--soft)" };
   return (
-    <span className="flex h-11 w-11 flex-none items-center justify-center rounded-xl" style={{ background: "var(--soft)" }}>
+    <span className="flex h-11 w-11 flex-none items-center justify-center rounded-[14px]" style={style}>
       <Icon d={d} />
     </span>
   );

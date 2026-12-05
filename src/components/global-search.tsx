@@ -60,7 +60,7 @@ export function GlobalSearch() {
           {hits.length === 0 && <p className="py-2 text-center text-sm text-mute">{m.home.noHits}</p>}
           {hits.map((h) => (
             <Link key={`${h.kind}-${h.id}`} href={`/${h.kind}?open=${h.id}`} className="row">
-              <IconBox d={iconFor(h.kind, { title: h.title })} />
+              <IconBox kind={h.kind} d={iconFor(h.kind, { title: h.title })} />
               <div className="min-w-0 flex-1">
                 <div className="truncate text-[15px] font-medium">{h.title}</div>
                 <div className="truncate text-xs text-mute">{[(m.m as Record<string, string>)[h.kind], h.sub].filter(Boolean).join(" · ")}</div>
