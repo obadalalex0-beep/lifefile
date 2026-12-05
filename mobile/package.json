@@ -4,7 +4,7 @@
   "version": "1.0.0",
   "scripts": {
     "sync": "cap sync",
-    "assets": "capacitor-assets generate --iconBackgroundColor '#24241f' --iconBackgroundColorDark '#24241f' --splashBackgroundColor '#faf8f4' --splashBackgroundColorDark '#151512'"
+    "assets": "capacitor-assets generate --iconBackgroundColor '#1f3a2e' --iconBackgroundColorDark '#1f3a2e' --splashBackgroundColor '#f6f6f1' --splashBackgroundColorDark '#121411'"
   },
   "dependencies": {
     "@capacitor/android": "^7.6.11",

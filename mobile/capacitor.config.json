@@ -10,7 +10,7 @@
   "android": { "allowMixedContent": false },
   "ios": { "contentInset": "always", "limitsNavigationsToAppBoundDomains": false },
   "plugins": {
-    "SplashScreen": { "launchShowDuration": 800, "backgroundColor": "#faf8f4", "showSpinner": false },
-    "StatusBar": { "style": "DEFAULT", "backgroundColor": "#faf8f4" }
+    "SplashScreen": { "launchShowDuration": 800, "backgroundColor": "#f6f6f1", "showSpinner": false },
+    "StatusBar": { "style": "DEFAULT", "backgroundColor": "#f6f6f1" }
   }
 }
