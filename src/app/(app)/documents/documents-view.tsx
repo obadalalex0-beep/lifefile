@@ -8,6 +8,7 @@ import { daysUntil, formatDate } from "@/lib/dates";
 import { looksLikeCard } from "@/lib/card-guard";
 import Link from "next/link";
 import { modDicts } from "@/i18n/modules";
+import { IconBox, iconFor } from "@/components/kind";
 
 const ENTITY_PATH: Record<string, [string, string]> = { payment: ["payments", "payments"], subscription: ["subscriptions", "subscriptions"], insurance: ["insurance", "insurance"], vehicle: ["vehicles", "vehicles"], warranty: ["things", "things"] };
 
@@ -227,14 +228,14 @@ export function DocumentsView({ userId, docs, cats }: { userId: string; docs: Do
 
       <input className="fld" style={{ marginTop: 12 }} type="search" placeholder={t.docs.search} value={q} onChange={(e) => setQ(e.target.value)} />
 
-      <div className="flex flex-wrap gap-2">
+      <div className="mt-1 flex flex-wrap gap-2">
         {[{ id: null as string | null, label: t.docs.all }, ...cats.map((c) => ({ id: c.id as string | null, label: catName(c) }))].map((c) => (
           <button
             key={c.id ?? "all"}
             type="button"
             onClick={() => setCat(c.id)}
-            className={`rounded-full px-3 py-1.5 text-xs ${cat === c.id ? "bg-ink font-semibold text-bg" : "bg-card text-mute"}`}
-            style={{ border: "1px solid var(--line)" }}
+            className={`rounded-full px-3.5 py-2 text-[13px] font-medium transition-colors ${cat === c.id ? "bg-ink font-semibold text-bg" : "text-[color:var(--text)]"}`}
+            style={{ background: cat === c.id ? undefined : "var(--k-documents-bg)" }}
           >
             {c.label}
           </button>
@@ -249,8 +250,9 @@ export function DocumentsView({ userId, docs, cats }: { userId: string; docs: Do
           return (
             <div key={d.id} id={`item-${d.id}`} className="row" style={{ display: "block" }}>
               <button type="button" className="flex w-full items-center gap-3 bg-transparent text-left" onClick={() => { setOpenId(isOpen ? null : d.id); setConfirmId(null); }}>
-                <div className="flex-1">
-                  <div className="text-[15px] font-medium">{d.title}</div>
+                <IconBox kind="documents" d={iconFor("documents")} />
+                <div className="min-w-0 flex-1">
+                  <div className="truncate text-[16px] font-medium">{d.title}</div>
                   <div className="mt-0.5 text-xs text-mute">{c ? catName(c) : t.docs.noCategory}</div>
                 </div>
                 {expiry(d)}

@@ -409,7 +409,7 @@ export function PaymentsView({ rows: serverRows, txs: serverTxs, cats, userId, c
     <>
       <h1 className="h1">{m.pay.title}</h1>
       {mode === "list" && openRows.length > 0 && (
-        <div className="folder mb-3 mt-7 flex items-end justify-between gap-3 p-[18px]" style={{ background: "var(--k-payments-bg)" }}>
+        <div className="folder mb-3 mt-9 flex items-end justify-between gap-3 p-[18px]" style={{ background: "var(--k-payments-bg)" }}>
           <div className="min-w-0">
             <div className="text-[15px] font-semibold" style={{ color: "var(--k-payments)" }}>{m.pay.totalOpen}</div>
             <div className="mt-1 text-[36px] font-bold leading-none" style={{ letterSpacing: "-0.03em" }}>{money(totalOpen, currency)}</div>

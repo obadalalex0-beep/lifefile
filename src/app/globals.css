@@ -103,7 +103,9 @@ body {
 }
 
 /* Motív zložky: farebný jazýček nad dlaždicou (ako v kartotéke) */
-.folder { position: relative; margin-top: 10px; border-radius: 4px 16px 16px 16px; }
+@layer components {
+  .folder { position: relative; margin-top: 10px; border-radius: 4px 16px 16px 16px; }
+}
 .folder::before { content: ""; position: absolute; left: 0; top: -9px; width: 46%; height: 10px; border-radius: 9px 9px 0 0; background: inherit; }
 
 .chip { display:block; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; border-radius:5px; padding:1px 4px; margin-top:2px; font-size:10px; line-height:1.35; border-left:3px solid; }

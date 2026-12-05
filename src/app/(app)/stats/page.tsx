@@ -108,7 +108,7 @@ export default async function StatsPage() {
       <h1 className="h1">{m.stats.title}</h1>
       {empty && <div className="card text-sm text-mute">{m.stats.nothing}</div>}
 
-      <div className="folder mt-7 p-[18px]" style={{ background: "var(--k-stats-bg)" }}>
+      <div className="folder mt-9 p-[18px]" style={{ background: "var(--k-stats-bg)" }}>
         <div className="text-[15px] font-semibold" style={{ color: "var(--k-stats)" }}>{m.stats.monthly}</div>
         <div className="mt-1 text-[40px] font-bold leading-none" style={{ letterSpacing: "-0.03em" }}>{money(regular)}</div>
         <div className="mt-2 text-[13px] leading-snug" style={{ color: "color-mix(in srgb, var(--text) 70%, transparent)" }}>{m.stats.monthlyNote}</div>

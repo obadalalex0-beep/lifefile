@@ -1,7 +1,7 @@
 "use client";
 // Spoločný zoznam pre moduly (Predplatné, Poistenie, Vozidlá, Moje veci):
 // zoznam záznamov, rozbalenie detailu, pridanie, úprava, zmazanie a vypínač upozornení.
-import { useEffect, useMemo, useState, useTransition, type FormEvent, type ReactNode } from "react";
+import { createContext, useContext, useEffect, useMemo, useState, useTransition, type FormEvent, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import { useI18n } from "@/i18n/provider";
@@ -335,7 +335,7 @@ export function RecordModule({
 
       {mode === "list" && (
         <>
-          {cfg.summary && rows.length > 0 && cfg.summary(rows)}
+          {cfg.summary && rows.length > 0 && <KindCtx.Provider value={cfg.kind}>{cfg.summary(rows)}</KindCtx.Provider>}
           {rows.length > 5 && (
             <input className="fld" style={{ marginTop: 12 }} type="search" placeholder={m.g.search} value={q} onChange={(e) => setQ(e.target.value)} />
           )}
@@ -349,7 +349,7 @@ export function RecordModule({
                   <button type="button" className="flex w-full items-center gap-3 bg-transparent text-left" onClick={() => { setOpenId(isOpen ? null : r.id); setConfirmId(null); }}>
                     {cfg.kind && <IconBox kind={cfg.kind} d={iconFor(cfg.kind, { title: cfg.rowTitle(r) })} />}
                     <div className="min-w-0 flex-1">
-                      <div className="truncate text-[15px] font-medium">{cfg.rowTitle(r)}</div>
+                      <div className="truncate text-[16px] font-medium">{cfg.rowTitle(r)}</div>
                       <div className="mt-0.5 truncate text-xs text-mute">
                         {r.visibility === "family" && <span className="mr-1 rounded px-1 py-px font-semibold" style={{ background: "var(--soft)" }}>{m.fam.shared}</span>}
                         {cfg.rowSub(r)}
@@ -404,13 +404,20 @@ export function RecordModule({
   );
 }
 
+const KindCtx = createContext<Kind | undefined>(undefined);
+
+// Súhrn modulu ako farebná „zložka" v farbe modulu
 export function SummaryCard({ items }: { items: { l: string; v: string }[] }) {
+  const kind = useContext(KindCtx);
   return (
-    <div className="mt-3 grid grid-cols-2 gap-3">
-      {items.map((i) => (
-        <div key={i.l} className="rounded-[14px] bg-card p-3.5" style={{ border: "1px solid var(--line)" }}>
-          <div className="text-[22px] font-bold tracking-tight">{i.v}</div>
-          <div className="text-xs text-mute">{i.l}</div>
+    <div
+      className="folder mt-9 grid grid-cols-2 gap-3 p-[18px]"
+      style={{ background: kind ? `var(--k-${kind}-bg)` : "var(--soft)" }}
+    >
+      {items.map((i, n) => (
+        <div key={i.l} className="min-w-0">
+          <div className="truncate text-[14px] font-semibold" style={{ color: kind ? `var(--k-${kind})` : "var(--mute)" }}>{i.l}</div>
+          <div className={`mt-1 truncate font-bold leading-none ${n === 0 ? "text-[30px]" : "text-[22px] pt-2"}`} style={{ letterSpacing: "-0.03em" }}>{i.v}</div>
         </div>
       ))}
     </div>
