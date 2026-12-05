@@ -21,7 +21,7 @@ export default async function CalendarPage({ searchParams }: { searchParams: Pro
 
   const [pay, subs, ins, maint, veh, war, docs] = await Promise.all([
     supabase.from("payments").select("id, series_id, period_index, title, amount, currency, due_date, anchor_due_date, status, recurrence_unit, recurrence_interval, recurrence_paused, recurrence_ended_on").neq("status", "cancelled"),
-    supabase.from("subscriptions").select("id, name, price, currency, billing_unit, billing_interval, next_payment_date").eq("status", "active"),
+    supabase.from("subscriptions").select("id, name, price, currency, billing_unit, billing_interval, next_payment_date, created_at").eq("status", "active"),
     supabase.from("insurances").select("id, insurer, type, renewal_date, end_date, status").neq("status", "ended"),
     supabase.from("vehicle_maintenance").select("id, vehicle_id, kind, title, due_date").is("completed_at", null).gte("due_date", first).lte("due_date", last),
     supabase.from("vehicles").select("id, make, model, plate"),
@@ -47,7 +47,7 @@ export default async function CalendarPage({ searchParams }: { searchParams: Pro
       if (d >= first) ev.push({ date: d, title: p.title, kind: "payments", href: "/payments", amount: Number(p.amount), currency: p.currency.trim(), state: "projected" });
     }
   }
-  // Predplatné: od dátumu ďalšej platby dopredu aj dozadu podľa obdobia
+  // Predplatné: od dátumu ďalšej platby dopredu, dozadu najviac po dátum pridania
   for (const s of subs.data ?? []) {
     if (!s.next_payment_date) continue;
     const u = s.billing_unit as Unit;
@@ -55,6 +55,8 @@ export default async function CalendarPage({ searchParams }: { searchParams: Pro
     for (let k = -60; k < 400; k++) {
       const d = addPeriods(s.next_payment_date, u, i, k);
       if (d > last) break;
+      // Dozadu len po dátum pridania predplatného (pred tým ešte neplatil)
+      if (k < 0 && s.created_at && d < String(s.created_at).slice(0, 10)) continue;
       if (d >= first) ev.push({ date: d, title: s.name, kind: "subscriptions", href: "/subscriptions", amount: Number(s.price), currency: s.currency.trim(), state: d === s.next_payment_date ? "open" : "projected" });
     }
   }
