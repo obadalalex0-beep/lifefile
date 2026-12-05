@@ -85,6 +85,7 @@ export function PaymentsView({ rows: serverRows, txs: serverTxs, cats, userId, c
   const [form, setForm] = useState<Form>(blank);
   const [openId, setOpenId] = useState<string | null>(null);
   const [confirmId, setConfirmId] = useState<string | null>(null);
+  const [justPaid, setJustPaid] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [msg, setMsg] = useState("");
@@ -229,6 +230,7 @@ export function PaymentsView({ rows: serverRows, txs: serverTxs, cats, userId, c
       nd && !exists ? { ...r, id: crypto.randomUUID(), period_index: r.period_index + 1, due_date: nd, status: "unpaid" } : null;
     // Okamžite: zaplatené + ďalší termín v zozname
     patch(r.id, { status: "paid" });
+    setJustPaid(r.id);
     setTxs((t) => [{ id: txId, payment_id: r.id, amount_paid: r.amount, paid_on: todayStr() }, ...t]);
     if (next) setRows((rs) => [...rs, next].sort((x, y) => x.due_date.localeCompare(y.due_date)));
     setOpenId(null);
@@ -318,7 +320,7 @@ export function PaymentsView({ rows: serverRows, txs: serverTxs, cats, userId, c
   function pill(r: PayRow) {
     if (r.status === "paid") {
       const tx = txFor(r.id)[0];
-      return <span className="pill text-ok">{tx ? fmt(m.pay.paidOn, { d: formatDate(tx.paid_on, locale) }) : "✓"}</span>;
+      return <span className={`pill text-ok${justPaid === r.id ? " pop" : ""}`}>{tx ? fmt(m.pay.paidOn, { d: formatDate(tx.paid_on, locale) }) : "✓"}</span>;
     }
     const n = daysUntil(r.due_date);
     const tone = n < 0 ? "text-bad" : n <= 7 ? "text-warn" : "text-ok";
@@ -335,13 +337,14 @@ export function PaymentsView({ rows: serverRows, txs: serverTxs, cats, userId, c
   const repeatChoices = ["none", "week", "month", "year"];
   if (!repeatChoices.includes(form.repeat)) repeatChoices.splice(3, 0, form.repeat);
 
-  function Item({ r }: { r: PayRow }) {
+  // Bežná funkcia (nie komponent): zoznam sa pri každej zmene neprestavuje celý nanovo
+  function renderItem(r: PayRow) {
     const isOpen = openId === r.id;
     const n = daysUntil(r.due_date);
     const late = r.status !== "paid" && n < 0;
     const mine = r.owner_id === userId;
     return (
-      <div id={`item-${r.id}`} className="row" style={{ display: "block" }}>
+      <div key={r.id} id={`item-${r.id}`} className={`row${justPaid === r.id ? " reveal" : ""}`} style={{ display: "block" }}>
         <div className="flex items-center gap-3">
           <button type="button" className="flex min-w-0 flex-1 items-center gap-3 bg-transparent text-left" onClick={() => { setOpenId(isOpen ? null : r.id); setConfirmId(null); }}>
             <IconBox kind="payments" d={iconFor("payments", { catKey: catKey(r.category_id), title: r.title })} />
@@ -364,7 +367,7 @@ export function PaymentsView({ rows: serverRows, txs: serverTxs, cats, userId, c
           )}
         </div>
         {isOpen && (
-          <div className="mt-3 text-sm">
+          <div className="reveal mt-3 text-sm">
             {catName(r.category_id) && <Info l={m.pay.fCategory} v={catName(r.category_id)!} />}
             {r.payee && <Info l={m.pay.fPayee} v={r.payee} />}
             {r.reference && <Info l={m.pay.fRef} v={r.reference} />}
@@ -429,7 +432,7 @@ export function PaymentsView({ rows: serverRows, txs: serverTxs, cats, userId, c
       {error && <p className="err" role="alert" style={{ marginTop: 8 }}>{error}</p>}
 
       {mode !== "list" && (
-        <form className="card" onSubmit={onSave} noValidate>
+        <form className="card reveal" onSubmit={onSave} noValidate>
           <div className="lbl" style={{ marginTop: 0 }}>{m.pay.fTitle} *</div>
           <input className="fld" value={form.title} onChange={(e) => set("title", e.target.value)} autoFocus />
           <div className="lbl" style={{ marginTop: 0 }}>{m.pay.fAmount} *</div>
@@ -514,12 +517,12 @@ export function PaymentsView({ rows: serverRows, txs: serverTxs, cats, userId, c
             <h2 className="h2" style={{ marginBottom: 6 }}>{m.pay.listTitle}</h2>
             <p className="mb-1 text-[13px] text-mute">{m.pay.listHint}</p>
             {openRows.length === 0 && <p className="py-4 text-center text-sm text-mute">{m.pay.empty}</p>}
-            {openRows.map((r) => <Item key={r.id} r={r} />)}
+            {openRows.map(renderItem)}
           </div>
           <div className="card">
             <h2 className="h2">{m.pay.history}</h2>
             {paidRows.length === 0 && <p className="py-2 text-sm text-mute">{m.pay.noPaid}</p>}
-            {paidRows.slice(0, 50).map((r) => <Item key={r.id} r={r} />)}
+            {paidRows.slice(0, 50).map(renderItem)}
           </div>
         </>
       )}

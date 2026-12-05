@@ -255,7 +255,7 @@ export function RecordModule({
       {error && <p className="err" role="alert" style={{ marginTop: 8 }}>{error}</p>}
 
       {mode !== "list" && (
-        <form className="card" onSubmit={onSave} noValidate>
+        <form className="card reveal" onSubmit={onSave} noValidate>
           {mode === "add" && cfg.presets && (
             <div className="mb-4">
               <div className="lbl" style={{ marginTop: 0 }}>{cfg.presets.title}</div>
@@ -358,7 +358,7 @@ export function RecordModule({
                     {pill && <DuePill {...pill} />}
                   </button>
                   {isOpen && (
-                    <div className="mt-3 text-sm">
+                    <div className="reveal mt-3 text-sm">
                       {cfg.fields.map((fd) => {
                         const v = showVal(fd, r);
                         if (!v) return null;

@@ -206,7 +206,7 @@ export function DocumentsView({ userId, docs, cats }: { userId: string; docs: Do
       {error && <p className="err" role="alert" style={{ marginTop: 8 }}>{error}</p>}
 
       {adding && (
-        <form className="card" onSubmit={onAdd} noValidate>
+        <form className="card reveal" onSubmit={onAdd} noValidate>
           <input className="fld" placeholder={t.docs.fTitle} value={title} onChange={(e) => setTitle(e.target.value)} />
           <select className="fld" value={catId} onChange={(e) => setCatId(e.target.value)} aria-label={t.docs.fCategory}>
             <option value="">{t.docs.noCategory}</option>
@@ -258,7 +258,7 @@ export function DocumentsView({ userId, docs, cats }: { userId: string; docs: Do
                 {expiry(d)}
               </button>
               {isOpen && (
-                <div className="mt-3 text-sm">
+                <div className="reveal mt-3 text-sm">
                   {d.issued_on && <div className="text-mute">{t.docs.fIssued}: {formatDate(d.issued_on, locale)}</div>}
                   {d.expires_on && <div className="text-mute">{t.docs.fExpires}: {formatDate(d.expires_on, locale)}</div>}
                   {d.size_bytes ? <div className="text-mute">{sizeLabel(d.size_bytes)}</div> : null}
